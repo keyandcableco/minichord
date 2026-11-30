@@ -1,3 +1,25 @@
+# minichord advanced firmware
+
+This is the **advanced firmware** for the [minichord](https://minichord.com), Ben Poilvé's instrument. It's experimental, and Key & Cable makes it, not Ben: please report problems with it as below, not to him. Ben's own firmware, the classic firmware, is in [his repository](https://github.com/BenjaminPoilve/minichord).
+
+What it adds, among other things:
+
+- a setting for each harp plate, and plate detect, which knows the plate fitted: the drum pads, the chord plates, the bent board, the joystick harp and more
+- circuit bends on the knobs
+- your own drum kit: up to thirteen of your own sounds, sent from minicontrol
+- chord progressions sent into chord memory from a computer
+- updates from minicontrol, with no Teensy Loader
+
+Each [release](https://github.com/keyandcableco/minichord/releases) says what it changed.
+
+**Install it** in [minicontrol](https://minicontrol.keyandcable.com): open **settings**, then **firmware**, then **update the firmware**. Or download the hex from the [latest release](https://github.com/keyandcableco/minichord/releases/latest).
+
+**Report problems** on the [minicontrol issue tracker](https://github.com/keyandcableco/minicontrol/issues) or on [r/minichord](https://www.reddit.com/r/minichord/).
+
+The minichord, its hardware and the firmware this grows from are Ben's work. His README follows, unchanged.
+
+---
+
 # minichord 
 
 This repository contains the source file both for the minichord itself and its documentation. 
