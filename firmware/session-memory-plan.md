@@ -13,19 +13,20 @@ already has. Nothing is built yet; this is for talking through before any code i
    and helps them find the rest.
 
 Both come from what the hands did and what the firmware decided about it, not from MIDI out. MIDI
-out can't tell a key change from another chord already on the grid, and it rounds the divided
-octaves to the nearest semitone. It never shows a touch a guard swallowed or a modifier gesture,
+out can't tell a key change from another chord already on the grid, and unless MPE or MTS output is
+on it rounds the divided octaves to the nearest semitone. It never shows a touch a guard swallowed or a modifier gesture,
 and it can't say which notes came from a press rather than from the rhythm or chord memory.
 
 ## Why the map is worth having
 
 The minichord holds far more than its buttons show. Each root has three buttons and seven
-combinations of them. Tapping and then holding the modifier gives those combinations a second
-reading: fourteen different chords on every root, and the second seven can each be set to any of
-the 29 the instrument knows. On top of those come the sharp, slash chords, key change, four
-divisions of the octave, the rhythm's styles, chord memory, the looper, the harp plates, palm
-mute, hover, and the double tap's many jobs. Most of these are reached by a gesture, and nothing on
-the instrument says the gesture exists. Someone who learns by playing rather than by reading the
+combinations of them. The alternate layout gives those combinations a second reading: fourteen
+different chords on every root, and the second seven can each be set to any of the 29 the
+instrument knows. A preset can put it under the double tap, to be reached by tapping and then
+holding the modifier. On top of those come the sharp, slash chords, key change, four divisions of
+the octave, the rhythm's styles, chord memory, the looper, the harp plates, palm mute, hover, and
+the double tap's many jobs. Most of these are reached by a gesture or a setting, and nothing on the
+instrument says either exists. Someone who learns by playing rather than by reading the
 manual can spend months in one corner of it, happily, without knowing the rest is there.
 
 A map of the ground they've covered lets something else point at the rest, at the pace and in the
@@ -33,12 +34,13 @@ voice that suits the player. Take someone who has never met the second reading. 
 offered three ways, each a step further than the last for whoever wants it:
 
 - **A nudge,** for someone who likes to find things: "Your buttons hold more chords than you've
-  met." The page knows they've never tapped before holding. It doesn't say so; it only says
+  met." The page knows they've never played the alternate layout. It doesn't say so; it only says
   something is there.
-- **A riddle,** for a little more help: "Every chord you know has a twin that only answers if you
-  tap first."
+- **A riddle,** for a little more help: "Every chord you know has a twin, one switch away."
 - **Show me,** for someone who would rather be told: "Tap the modifier, then hold it while you
-  press a chord: sus4, add9, 6/9 and more are under the same buttons."
+  press a chord: sus4, add9, 6/9 and more are under the same buttons." The page reads the preset
+  first, so it names the way in this instrument has: the double tap if a preset put it there, or
+  the setting.
 
 Because chords are kept relative to the key, the map can talk music theory, not just buttons:
 
@@ -109,17 +111,23 @@ milliseconds. **Keep that** then:
    `loop_insert` does), rotates it into place and puts it in time order with an insertion sort. The
    sort is stable, so a let-go and a start on the same millisecond stay in the order they happened.
    On events this nearly in order it's one pass, with no stack to speak of;
-2. chooses the stretch to keep. The end is the last thing played (a let-go, a pluck, a drum hit),
-   not the moment of the action, so the pause while the player reaches for it isn't kept; if a
-   chord is still held then, the end is the action itself. The start is after the last long
-   silence (a couple of seconds) within a limit (a setting, perhaps 30 s). With no such silence
-   it is the limit, or the ring's oldest event if the ring holds less. In time
-   (`looper_timed()`), the length rounds as `looper_close` rounds it, measured back from the
-   end. With the rhythm running, the end goes forward to the next bar line, so a phrase that lands
-   on the following downbeat keeps its landing. Bars can't be found further
-   back: without the rhythm, the looper's beat only begins at a loop's start, and with it, only the
-   latest beat is kept, so whole bars back assume the tempo held. These are guesses, to tune on a
-   minichord;
+2. chooses the stretch to keep, by the hands. The rhythm plays on with no hand down, and its
+   `acc_play` captures as a chord voice's start does, so the ring marks each event as the hands' or
+   the rhythm's (an event's `cycle` is free in the ring). A silence is time with no hand's voice
+   open, not just time with no events: a held chord makes none between its start and its let-go,
+   so the walk of step 3 comes first. The end is the hands' last event (a let-go, a pluck, a drum
+   hit), not the moment of the action, so the pause while the player reaches for it isn't kept;
+   if a chord is still held then, the end is the action itself. The start is after the last long
+   silence (a couple of seconds) within a limit (a setting, perhaps 30 s). With no such silence it
+   is the limit, or the ring's oldest event if the ring holds less. On the rhythm's beat
+   (`looper_on_beat()`), the length rounds as `looper_close` rounds it, and the end goes forward to
+   the next bar line, so a phrase that lands on the following downbeat keeps its landing. If that
+   bar line is still to come, the ring goes on taking events until it, as `looper_close` waits for
+   a bar line today. Off the rhythm's beat there was no beat to play to (the looper's own begins
+   only at a loop's start), so even with `looper_timed()` the length isn't rounded and quantize is
+   skipped: its grid would sit wherever the stretch happened to begin. Bars can't be found further
+   back: only the latest beat is kept, so whole bars back assume the tempo held. These are
+   guesses, to tune on a minichord;
 3. trims the edges. Walking the ring from its oldest event keeps each voice's state as it goes, so
    at the stretch's start it knows which chord voices are still held there. Each one begins the
    loop at its latest frequency: its start's, or a later retune's. Harp strings plucked before the
@@ -127,19 +135,22 @@ milliseconds. **Keep that** then:
    pluck it afresh, not carry on its ringing. Retunes matter because a chord changed under held
    buttons (no retrigger) is captured only as retunes of the voices already sounding. Dropping
    retunes whose start had left the ring, as recording's `loop_open` rule would, would lose the
-   whole progression. So a voice first met in the ring as a retune is taken as sounding from that
-   retune, at its frequency. If the retune came before the stretch, the voice begins the loop; if
-   it came after, it becomes the voice's start. Only a let-go with nothing before it is dropped.
-   Voices still open at the end are let go there (`loop_close_open`). Each start made at the
+   whole progression. So a chord voice first met in the ring as a retune is taken as sounding from
+   that retune, at its frequency. If the retune came before the stretch, the voice begins the
+   loop; if it came after, it becomes the voice's start. A harp string's retune (`hammer_to`) with
+   no pluck before it is dropped, as recording drops it, and so is a let-go of a voice not open.
+   Those let-gos are common (`damp_string` captures every time, palm mute lets go all twelve
+   strings, a panic all of them), so the append keeps an open bit per voice and skips them rather
+   than spend ring on them. Voices still open at the end are let go there (`loop_close_open`). Each start made at the
    stretch's start takes the place of an event before it, so those need no room. The let-gos at
    the end do, and `loop_insert` drops events once the buffer is full, so the ring keeps 16 slots
    free, one for each voice;
-4. leaves the looper playing, exactly as if the stretch had been recorded. From there, stop, play,
+4. leaves the looper playing, as if the stretch had been recorded. From there, stop, play,
    overdub and clear all work as they do today.
 
 Costs: no new buffer. The ring's index and its append go in RAM1, and the rest (the sort, the trim,
-the hand-over) is FLASHMEM. The
-capture is the only new work while playing, and it is the same work recording already does.
+the hand-over) is FLASHMEM. The capture is the only new work while playing, and it is the same work
+recording already does.
 
 Limits, by design:
 - **It is held in RAM, like a loop.** Switching off loses it, as switching off loses a loop today.
@@ -149,8 +160,8 @@ Limits, by design:
 - **Length depends on how much was played.** 2048 events is roughly a minute of busy strumming
   (eight strings every half second is about 32 events a second), and several minutes of chords.
 - **It keeps what sounded, the rhythm's notes too.** `acc_play` and `acc_release` capture as the
-  chord voices do, so in rhythm mode the accompaniment's notes take part of the 2048. That's what a
-  loop recorded today keeps as well.
+  chord voices do, so in rhythm mode the accompaniment's notes take part of the 2048, and a rhythm
+  left running fills the ring on its own. That's what a loop recorded today keeps as well.
 - **It keeps notes, not settings.** Played back after a preset change or a knob turn, it sounds in
   the new settings, as a loop does today.
 
@@ -158,8 +169,10 @@ To decide:
 - How it's reached on the instrument. The double tap on an empty looper should stay "record", so
   existing hands aren't surprised; "keep" needs a way in of its own.
 - `looper_action` value 8 for minicontrol, which means raising setting 256's maximum from 7 in
-  parameters.json. For MIDI, the looper's control changes are 85-90 as the change less 84, so 8
-  would be 92 and the range would widen to it. (Chord memory's comment says 75-79, but the
+  parameters.json. For MIDI, a control change of its own, not 85-90 widened. Widening to 92 would
+  let 91 reach action 7, which sends control change 90 out, and the firmware picks its control
+  changes so a computer echoing them back changes nothing; 91-93 are also effect depths that
+  keyboards send. Which number is yours to pick. (Chord memory's comment says 75-79, but the
   dispatch gives it 104-108 and the bends 75-79; the comment is stale.)
 - What the LED says when there's nothing to keep, or a loop already holds the buffer: a short
   "no" blink of its own, so no one wonders whether a loop was lost.
@@ -180,26 +193,39 @@ bit already 0 is never programmed again. Each write is read back, as the user ki
 page it programs. (The core's write purges the cache where flash changed, so the read sees the
 flash, not a stale line.)
 
-**Erases only at power on.** The map's sector starts with a magic and a layout version, as the
-kit's header does. At power on, before the audio starts, a sector that doesn't carry them (blank,
-an old filesystem's bytes, or an earlier layout) is erased and given them. The same goes for the
-sessions sector once it's full. An erase holds interrupts off for tens of milliseconds, which
+**Erases only at power on.** Each sector starts with a magic and a layout version, as the kit's
+header does. At power on, before setup unmutes the DAC, a sector with no magic (blank, or the old
+filesystem's bytes) is erased and given one. An older layout is erased too, or carried over if the
+new one can; a newer one is left alone and the map pauses, so going back to an older firmware never
+wipes it. Sessions take two sectors in turn: when one fills, the other is erased at the next power
+on, so the latest sessions always survive. An erase holds interrupts off for tens of milliseconds, which
 `millis()` loses. At power on there's nothing yet to lose, so no erase ever happens while the
 instrument is being played. CLEAR erases muted, as a save does.
 
 The writes come from novelty, not from playing time. The first sessions write a few hundred bits;
 after that, writes are rare. A small RAM list holds what's new until a page program can't be heard
-or get in the way. That needs more than no voice sounding: the conditions the user kit refuses
-under (no rhythm running, no loop playing, the note timers ended), the tails decayed, and a couple
-of seconds untouched. USB audio is the hard case. The recording tap runs whatever the voices do,
-and play along (USB audio 1) plays a computer's sound through the minichord, so while USB audio
-streams, writes wait for the next save. The list can't grow past the map's own size, and after
-the first sessions it holds a handful at most. Then it writes one page at a time, and stops if a touch
-arrives. A page program holds interrupts off for about 0.4 ms (3 ms at most, on the W25Q16JV's
-datasheet), against a 2.9 ms audio block. The bank change that saves anyway (`save_config`, which
-mutes already) writes what's waiting too, but it doesn't save while an editor is connected.
-Waiting only for bank changes would lose a session's discoveries whenever someone switched off
-without changing bank.
+or get in the way. That needs more than no voice sounding:
+- nothing the user kit refuses under (`user_kit_busy()`: the rhythm's timer running, the looper
+  counting in, recording or playing);
+- no note timer still to fire, a new check, since nothing flags a pending one today (the kit ends
+  them itself);
+- the tails decayed;
+- a couple of seconds untouched.
+
+It writes one page at a time, and stops if a touch arrives. A page program holds interrupts off for
+about 0.4 ms (3 ms at most, on the W25Q16JV's datasheet), against a 2.9 ms audio block.
+
+USB audio is the hard case. The recording tap runs whatever the voices do, and play along (USB
+audio 1) plays a computer's sound through the minichord, so while USB audio streams, writes wait for
+a bank change. A bank change saves the preset only after a knob has moved, and never while an editor
+is connected (`flag_save_needed`, `sysex_controler_connected`), so the map would write at every bank
+change, muted as `save_config` is, whether the preset saves or not. A session streamed over USB and
+switched off with no bank change still loses its discoveries; that's a limit to state. Writing only
+at bank changes would lose them whenever anyone switched off without changing bank, which is why
+the quiet moments come first.
+
+The list can't grow past the map's own size, and after the first sessions it holds a handful at
+most.
 
 **Only presses count.** The chord maps are fed at `chord_memory_record_chord()`'s spot in
 `update_chord_notes()`. `button_pushed` is set only by the buttons' handlers (`handle_chords_button`,
@@ -245,7 +271,8 @@ preset import (`sharing.js`) as for a slider, so counting every write would mark
 settings at one paste. The instrument's own controls (knobs, double tap, hover, joystick) count;
 an editor write counts only when it arrives alone, not in a burst.
 
-**Sessions**, in a second sector of their own, so erasing it when it fills never touches the map. A
+**Sessions**, in two sectors of their own, so erasing one when the other fills never touches the
+map or the latest sessions. A
 session's slot is taken at the first real playing, not at power on, so a quick restart over USB
 doesn't use one up. A slot holds the firmware version, the plate, and bits that go on during the
 session as the map's bits do. Some are milestones: played 5 minutes, 15, an hour. The rest are the
@@ -264,26 +291,27 @@ four times: 100 silenced from 150 is a hand to look at; 100 from 5,000 is ordina
 The slot's write-once part (taken, version, plate) carries a small check, so a slot torn as it was
 taken is seen as torn; the bits that go on later can't be covered by a check, since a check can't
 change without an erase. A slot is free only if every byte of it is 0xFF, not just its "taken", so
-a torn slot is never written over. When the sector is erased at power on for being full, its new
-header records how many sessions came before, so session numbers keep counting up. No clock is
+a torn slot is never written over. A sessions sector's header records how many sessions came
+before it, so session numbers keep counting up. No clock is
 assumed; the page that reads the map stamps the time when it does.
 
 Reading and clearing: a SysEx namespace as the kit (6B) and the progression (70) have. 71 seems
 free (6B, 6C, 6D and 70 are taken). Ops: INFO (with the layout's version and the maps' sizes, so a
-page never hardcodes an offset), READ (in chunks), CLEAR (erases both sectors, muted, as a save
+page never hardcodes an offset), READ (in chunks), CLEAR (erases all three sectors, muted, as a save
 is), PAUSE (for lending the instrument, or a guest). Replies go out the way the kit's and the
 progression's do.
 
 To decide:
-- **Claiming two of the gap's seven sectors,** 0x601E1000-0x601E3000 (the map, then the sessions).
-  A constant and static_asserts next to user_kit.h's, and a line in user_kit.md's map, so the next
-  thing to want that flash knows; the other 20 kB stay free. Or would you rather this went
+- **Claiming three of the gap's seven sectors,** 0x601E1000-0x601E4000 (the map, then two for
+  sessions). A constant and static_asserts next to user_kit.h's, and a line in user_kit.md's map, so
+  the next thing to want that flash knows; the other 16 kB stay free. Or would you rather this went
   somewhere else?
 - **Programming over an already-programmed page.** Partly settled already: the core's EEPROM
   emulation appends 2-byte entries through `eepromemu_flash_write` (any length, any alignment, the
   cache purged over the range), so every Teensy 4 already programs one page up to 128 times
-  between erases. What it never does is program a byte again that already has 0 bits. The
-  W25Q16JV's datasheet allows that (no ECC), but nothing in the repo names the chip. So it is a
+  between erases. What it never does is program a byte again that already has 0 bits. That is
+  widely relied on with NOR flash like the W25Q16JV (no ECC), but its datasheet speaks of
+  programming erased bytes, and nothing in the repo names the chip. So it is a
   gate, not an assumption: a bench test on a minichord that reads the chip's JEDEC ID, then makes
   many single-bit writes to one page and reads them back across power cycles, watching the
   neighbouring bits too.
