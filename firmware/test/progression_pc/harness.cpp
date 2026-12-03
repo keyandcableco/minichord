@@ -8,6 +8,14 @@
 #include <cstring>
 #include <vector>
 
+// main.cpp's chord tables are called major and minor, and so are two functions macOS's <sys/types.h> declares
+// (device numbers), which the headers above bring in. Here the tables take other names, after the last system
+// header, so the harness and progression.h below agree on them and the computer's own major() is left alone.
+#undef major
+#undef minor
+#define major chord_major
+#define minor chord_minor
+
 // ---- a fake of what progression.h takes from main.cpp ----
 #define FLASHMEM
 typedef uint8_t byte;
