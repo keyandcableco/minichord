@@ -92,7 +92,9 @@ flash_room: image ends at 0x60165400, user kit from 0x601A0000, 262144 bytes (25
   `flash_program` and `flash_erase` are called only by the preset store and the user kit. The
   core's EEPROM emulation also writes flash (USB audio, upside down, the locks, plate prints), but
   above 0x601F0000. Before firmware 77 LittleFS held this part of flash, so the gap can't be
-  assumed blank: the kit's header sector checks for `MCK1` for the same reason.
+  assumed blank: the kit's header sector checks for `MCK1` for the same reason. On one stock
+  minichord (2026-12-09) the gap read all 0xFF, but the kit's header sector just below it held the
+  old filesystem's text (`0,8,50,50,512,51...`, a preset as text).
 
 ## 1. Keep that: the looper's own buffer, while it's empty
 
@@ -212,8 +214,13 @@ or get in the way. That needs more than no voice sounding:
 - the tails decayed;
 - a couple of seconds untouched.
 
-It writes one page at a time, and stops if a touch arrives. A page program holds interrupts off for
-about 0.4 ms (3 ms at most, on the W25Q16JV's datasheet), against a 2.9 ms audio block.
+It writes one page at a time, and stops if a touch arrives. The datasheet gives a page program
+0.4 ms (3 ms at most), against a 2.9 ms audio block, but that is for a page of data. Measured on a
+minichord, a program that clears one bit held interrupts off for 13-15 µs, and a whole page written
+with one new bit about 73 µs; 2 of 64 single-bit programs took longer, 473 and 710 µs. Sixty of
+them made while playing, one every 2 s, were neither heard on headphones nor found in a USB audio
+recording. So the gating above is caution rather than need; it stays until more than one
+instrument has been measured.
 
 USB audio is the hard case. The recording tap runs whatever the voices do, and play along (USB
 audio 1) plays a computer's sound through the minichord, so while USB audio streams, writes wait for
@@ -306,15 +313,18 @@ To decide:
   sessions). A constant and static_asserts next to user_kit.h's, and a line in user_kit.md's map, so
   the next thing to want that flash knows; the other 16 kB stay free. Or would you rather this went
   somewhere else?
-- **Programming over an already-programmed page.** Partly settled already: the core's EEPROM
-  emulation appends 2-byte entries through `eepromemu_flash_write` (any length, any alignment, the
-  cache purged over the range), so every Teensy 4 already programs one page up to 128 times
-  between erases. What it never does is program a byte again that already has 0 bits. That is
-  widely relied on with NOR flash like the W25Q16JV (no ECC), but its datasheet speaks of
-  programming erased bytes, and nothing in the repo names the chip. So it is a
-  gate, not an assumption: a bench test on a minichord that reads the chip's JEDEC ID, then makes
-  many single-bit writes to one page and reads them back across power cycles, watching the
-  neighbouring bits too.
+- **Programming over an already-programmed page.** The core's EEPROM emulation appends 2-byte
+  entries through `eepromemu_flash_write` (any length, any alignment, the cache purged over the
+  range), so every Teensy 4 already programs one page up to 128 times between erases. What it
+  never does is program a byte again that already has 0 bits. That is widely relied on with NOR
+  flash like the W25Q16JV (no ECC), but its datasheet speaks of programming erased bytes, and
+  nothing in the repo names the chip. So it was a gate, and on one minichord it has passed
+  (2026-12-09, a bench build on its own branch, in a sector of the gap nothing claims). The chip
+  read EF 70 15, a W25Q16JV-IM. Every bit of two pages was cleared one program at a time, a byte
+  written each time (so each byte eight times, over its cleared bits) and then the whole page
+  each time. All 4,096 programs read back right, a neighbouring page programmed once with 0x55
+  didn't move, and all of it read the same after a power cycle. A sector erase took 31 ms. More
+  instruments would make it surer; a second chip maker would need the same test.
 - **On by default, with pause and clear?** The players who'd gain most are the ones who'd never go
   looking for a setting to turn it on, and the map never leaves the instrument unless a page reads
   it. Paused or on belongs to the instrument, not a preset, so it would live in the EEPROM beside
@@ -336,6 +346,7 @@ To decide:
 
 1. Keep that: useful to every player on its own, no flash, no new protocol.
 2. A bench test on a minichord: the chip's ID, single-bit programs over one page, read back,
-   across power cycles, and writes in silence, listened for on headphones and over USB audio.
+   across power cycles, and writes while playing, listened for on headphones and over USB audio.
+   Done on one instrument (2026-12-09), passed; see "Programming over an already-programmed page".
 3. The map and its SysEx, once the flash region and the defaults are agreed.
 4. The minicontrol page that reads the map: a separate piece of work.
