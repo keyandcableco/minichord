@@ -4445,7 +4445,7 @@ FLASHMEM void looper_play() {
 // the last silence of the hands of keep_silence_ms, at most keep_limit_ms before its end. On the
 // rhythm's beat its end goes on to the next bar line (waiting for it if it's still to come) and its
 // length is whole bars; off it there was no beat to play to, so nothing is rounded or quantized.
-const uint32_t keep_silence_ms = 2000;
+uint32_t keep_silence_ms = 3000;   // to be a setting: how long the hands rest before what's kept
 const uint32_t keep_limit_ms = 30000;
 
 // The ring rotated so its oldest event is first, and put in time order (stable, so a let-go and a
@@ -4641,6 +4641,20 @@ FLASHMEM void looper_step(uint32_t at) {
     case LOOPER_RECORDING: looper_close(at); break;
     case LOOPER_PLAYING: looper_stop(); break;
     default: looper_record(at); break;
+  }
+}
+
+// The double tap's step with keep that on it (value 8): on an empty looper keep that, or record if
+// there's nothing to keep; a count-in or recording takes its usual step; a loop is let go of, back
+// to an empty looper listening for the next keep. keep_after (to be a setting): 0 a playing loop
+// is cleared at once, 1 it's stopped first and cleared on the next, 2 the looper's usual steps.
+uint8_t keep_after = 0;
+FLASHMEM void looper_keep_step(uint32_t at) {
+  switch (looper_state) {
+    case LOOPER_EMPTY: if (!looper_keep(at)) looper_record(at); break;
+    case LOOPER_PLAYING: if (keep_after == 0) looper_clear(); else looper_step(at); break;
+    case LOOPER_STOPPED: if (keep_after <= 1) looper_clear(); else looper_step(at); break;
+    default: looper_step(at); break;
   }
 }
 
@@ -11903,7 +11917,7 @@ void toggle_double_tap_target(bool actions = true) {
   for (uint8_t k = 0; k < double_tap_pairs && actions; k++) {
     if (current_sysex_parameters[double_tap_control_adress[k]] != looper_adress) continue;
     if (current_sysex_parameters[double_tap_value_adress[k]] == 7) looper_send_step(millis() - modifier_pressed_ms);
-    else if (current_sysex_parameters[double_tap_value_adress[k]] == 8 && looper_state == LOOPER_EMPTY && looper_keep(modifier_pressed_ms)) looper_double_tap_owned = true;   // keep that, or record if there's nothing to keep
+    else if (current_sysex_parameters[double_tap_value_adress[k]] == 8) { looper_keep_step(modifier_pressed_ms); looper_double_tap_owned = true; }   // keep that, and let go of it
     else { looper_step(modifier_pressed_ms); looper_double_tap_owned = true; }
     break;
   }
