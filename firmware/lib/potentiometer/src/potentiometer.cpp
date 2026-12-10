@@ -105,6 +105,33 @@ void potentiometer::force_update(){
     if(discrete){ last_discrete_adress=alternate_adress; last_discrete_output=output_value; last_discrete_reading=alternate_value; }
     apply_audio_parameter(alternate_adress, output_value); //now apply the value that was saved for the alternate. That allows to memorize the settings of the user.
     turned=-1; // a preset load, not a turn of the knob
+    // nor the next moment: the smoothing, started from 0 above, stops short of the reading, and the loop's next
+    // passes close the gap (on the device within 30 ms), each step past the threshold applied as if turned. A
+    // turn that goes on past the moment counts.
+    quiet_from=millis();
+    rest=-1;
+}
+
+// A move is reported as a turn (take_turned) once the knob is turn_min from where it rested: where it was
+// before a move that came after rest_ms without one. Less is a brush or a nudge (a hand brushing past turned
+// a knob 2-4%, measured), though the setting follows it all the same.
+FLASHMEM void potentiometer::note_turn(int adress){
+    const uint32_t now=millis();
+    if(rest<0 || now-moved_at>rest_ms) rest=potentiometer_old_value;
+    moved_at=now;
+    if(abs(potentiometer_smoothed_value-rest)>=turn_min){
+        turned=adress;
+        rest=potentiometer_smoothed_value;
+    }
+}
+
+// The knob read from another pin (upside down swaps the chord and mod knobs' pins): the reading jumps to the
+// other knob's, which is no turn either
+FLASHMEM void potentiometer::set_pin(int pin){
+    if(pin==pot_pin) return;
+    pot_pin=pin;
+    quiet_from=millis();
+    rest=-1;
 }
 
 void potentiometer::pickup_on_next_switch(){
@@ -145,7 +172,7 @@ bool potentiometer::update_parameter(bool alternate_flag){
     }
 
     if(abs(potentiometer_old_value-potentiometer_smoothed_value)>threshold || trigger_change){
-        if(!trigger_change) turned=alternate_flag ? alternate_adress : main_adress;
+        if(!trigger_change && millis()-quiet_from>=settle_ms) note_turn(alternate_flag ? alternate_adress : main_adress);
         trigger_change=false;
         this->potentiometer_old_value=potentiometer_smoothed_value;
         if(!alternate_flag ){

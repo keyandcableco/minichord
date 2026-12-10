@@ -19,7 +19,7 @@ class potentiometer{
   void set_alternate_default(int alternate_initial_value);
   void force_update();
   // Which pin the knob is read from: upside down, the top and bottom knobs trade places.
-  void set_pin(int pin) { pot_pin = pin; }
+  void set_pin(int pin);
   bool update_parameter(bool alternate_flag); //the flag tells us whether the modifier button was pushed
   // Pickup: the next switch between main and alternate leaves the newly active function where it
   // was until the knob reaches the position it was last set from (or crosses it), so the function
@@ -31,6 +31,13 @@ class potentiometer{
   int take_turned() { int a = turned; turned = -1; return a; }
   private:
   int turned=-1;
+  uint32_t quiet_from=0;  // millis() of a preset load or a change of pin: a move in the settle_ms after isn't reported as a turn
+  static const uint32_t settle_ms=300;
+  int rest=-1;            // where the knob rested before this move (-1: not yet known)
+  uint32_t moved_at=0;    // millis() of its last move
+  static const int turn_min=51;          // a turn is 5% of the knob's travel (of 1024); less is a brush
+  static const uint32_t rest_ms=2000;    // still this long, the knob is at rest
+  void note_turn(int adress);
   //Memory variable
   int potentiometer_smoothed_value=0; //smoothing of the analog reading
   int potentiometer_old_value=0; //old value to detect if we meet threshold
