@@ -4441,11 +4441,12 @@ FLASHMEM void looper_play() {
 // KEEP THAT (looper action 8): the stretch last played, out of the ring, made into a loop and played.
 // The stretch ends where keep that was asked for (the double tap's second tap), so a pause before it
 // is the loop's rest, at most keep_silence_ms past the hands' last event and never before it (a hand
-// still holding a voice holds it to the tap); it starts after
-// the last silence of the hands of keep_silence_ms, at most keep_limit_ms before its end. On the
-// rhythm's beat its end goes on to the next bar line (waiting for it if it's still to come) and its
-// length is whole bars; off it there was no beat to play to, so nothing is rounded or quantized.
-uint32_t keep_silence_ms = 3000;   // to be a setting: how long the hands rest before what's kept
+// still holding a voice holds it to the tap); it starts with the hands' first event after the last
+// silence (nothing sounding, the rhythm included) of keep_silence_ms, at most keep_limit_ms before
+// its end. On the rhythm's beat its end goes on to the next bar line (waiting for it if it's still to
+// come) and its length is whole bars, rounded up; off it there was no beat to play to, so nothing is
+// rounded or quantized.
+uint32_t keep_silence_ms = 3000;   // to be a setting: how long a silence comes before what's kept
 const uint32_t keep_limit_ms = 30000;
 
 // The ring rotated so its oldest event is first, and put in time order (stable, so a let-go and a
@@ -4501,35 +4502,36 @@ FLASHMEM static void looper_keep_finish(uint32_t end) {
   interrupts();
   keep_ring_order();
   uint16_t n = keep_ring_count;
-  // The start: after the hands' last long silence, within the limit
+  // The start: the hands' first event after the last silence of keep_silence_ms (or the ring's first),
+  // within the limit. Silence is nothing sounding, the rhythm included: it plays on while the hands
+  // rest, and its chord changes can be bars apart.
   int32_t span = keep_limit_ms;
   bool on_beat = looper_on_beat();
+  float bar = on_beat ? looper_bar_ms() : 0;
   {
-    uint8_t hands_open = 0;
-    bool open[16] = {false}, hand[16] = {false};
+    uint8_t sounding = 0;
+    bool open[16] = {false};
     uint32_t quiet_since = 0, start = 0;
-    bool quiet_known = false, found = false;
+    bool quiet_known = false, found = false, waiting = true;   // for the hands, after a silence
     for (uint16_t i = 0; i < n; i++) {
       const loop_event &e = loop_events[i];
       if ((int32_t)(e.t - end) >= 0) break;
       bool by_hand = e.cycle == 0;
-      if (by_hand && hands_open == 0 && quiet_known && e.t - quiet_since >= keep_silence_ms) { start = e.t; found = true; }
+      if (sounding == 0 && quiet_known && e.t - quiet_since >= keep_silence_ms) waiting = true;
+      if (waiting && by_hand) { start = e.t; found = true; waiting = false; }
       if (e.kind != LOOP_DRUM) {
-        bool was = open[e.voice] && hand[e.voice];
-        if (e.kind == LOOP_RELEASE) open[e.voice] = false;
-        else { open[e.voice] = true; hand[e.voice] = by_hand; }
-        bool is = open[e.voice] && hand[e.voice];
-        if (was && !is) hands_open--;
-        if (!was && is) hands_open++;
+        bool was = open[e.voice];
+        open[e.voice] = e.kind != LOOP_RELEASE;
+        if (was && !open[e.voice]) sounding--;
+        if (!was && open[e.voice]) sounding++;
       }
-      if (by_hand && hands_open == 0) { quiet_since = e.t; quiet_known = true; }
+      if (sounding == 0) { quiet_since = e.t; quiet_known = true; }
     }
     if (found && (int32_t)(end - start) < span) span = end - start;
-    else if (n && (int32_t)(end - loop_events[0].t) < span) span = end - loop_events[0].t;
   }
-  if (on_beat) {                                       // whole bars, back from the bar line
-    float bar = looper_bar_ms();
-    int32_t bars = max(1L, lroundf(span / bar));
+  int32_t bars = 0;
+  if (on_beat) {                                       // whole bars back from the bar line, rounded up so the start is in
+    bars = max(1L, (long)ceilf(span / bar - 0.0625f)); // (a first note a little ahead of its bar line goes to it)
     while (bars > 1 && bars * bar > keep_limit_ms) bars--;
     span = (int32_t)lroundf(bars * bar);
   }
@@ -4587,7 +4589,9 @@ FLASHMEM static void looper_keep_finish(uint32_t end) {
   loop_length_ms = span;
   loop_phrase_bars = 0;
   if (on_beat && looper_quantize) loop_quantize_pass(span);
-  Serial.printf("keep that: %ld ms kept, %u events, ending %lu ms ago%s\n", (long)span, (unsigned)loop_event_count, (unsigned long)(millis() - end), on_beat ? ", in bars" : "");
+  Serial.printf("keep that: %ld ms kept, %u events, ending %lu ms ago", (long)span, (unsigned)loop_event_count, (unsigned long)(millis() - end));
+  if (on_beat) Serial.printf(", %ld bars of %.1f ms", (long)bars, bar);
+  Serial.printf("\n");
   looper_state = LOOPER_STOPPED;
   looper_play();
 }
