@@ -4439,7 +4439,9 @@ FLASHMEM void looper_play() {
 }
 
 // KEEP THAT (looper action 8): the stretch last played, out of the ring, made into a loop and played.
-// The stretch ends with the hands' last event (now, if a hand still holds a voice) and starts after
+// The stretch ends where keep that was asked for (the double tap's second tap), so a pause before it
+// is the loop's rest, at most keep_silence_ms past the hands' last event and never before it (a hand
+// still holding a voice holds it to the tap); it starts after
 // the last silence of the hands of keep_silence_ms, at most keep_limit_ms before its end. On the
 // rhythm's beat its end goes on to the next bar line (waiting for it if it's still to come) and its
 // length is whole bars; off it there was no beat to play to, so nothing is rounded or quantized.
@@ -4590,8 +4592,8 @@ FLASHMEM static void looper_keep_finish(uint32_t end) {
   looper_play();
 }
 
-// Keep that: true if a loop was made, or is waiting for its bar line
-FLASHMEM bool looper_keep() {
+// Keep that, asked for at (ms): true if a loop was made, or is waiting for its bar line
+FLASHMEM bool looper_keep(uint32_t at) {
   if (looper_state != LOOPER_EMPTY) { keep_refused("the looper holds a loop"); return false; }
   if (keep_pending) return true;
   uint32_t now = millis(), last = 0;
@@ -4601,7 +4603,8 @@ FLASHMEM bool looper_keep() {
   bool any = keep_hands_end(last, held);
   interrupts();
   if (!any) { keep_refused("nothing played"); return false; }
-  uint32_t end = held ? now : last + 1;                // just after the last let-go, so it's in
+  uint32_t end = last + 1;                             // just after the last let-go, so it's in
+  if ((int32_t)(at - end) > 0) end = held ? at : (uint32_t)(end + min((uint32_t)(at - end), keep_silence_ms));   // the pause before the tap, the loop's rest
   if (looper_on_beat()) {                              // on to the bar line, assuming the tempo holds
     float bar = looper_bar_ms();
     uint32_t next = acc_bar_ms_after(0);
@@ -4659,7 +4662,7 @@ FLASHMEM void looper_action(int16_t action) {
     case 5: looper_overdub_toggle(); break;
     case 6: looper_step(millis()); break;
     case 7: looper_send_step(0); break;
-    case 8: looper_keep(); break;
+    case 8: looper_keep(millis()); break;
   }
 }
 
@@ -11900,7 +11903,7 @@ void toggle_double_tap_target(bool actions = true) {
   for (uint8_t k = 0; k < double_tap_pairs && actions; k++) {
     if (current_sysex_parameters[double_tap_control_adress[k]] != looper_adress) continue;
     if (current_sysex_parameters[double_tap_value_adress[k]] == 7) looper_send_step(millis() - modifier_pressed_ms);
-    else if (current_sysex_parameters[double_tap_value_adress[k]] == 8 && looper_state == LOOPER_EMPTY && looper_keep()) looper_double_tap_owned = true;   // keep that, or record if there's nothing to keep
+    else if (current_sysex_parameters[double_tap_value_adress[k]] == 8 && looper_state == LOOPER_EMPTY && looper_keep(modifier_pressed_ms)) looper_double_tap_owned = true;   // keep that, or record if there's nothing to keep
     else { looper_step(modifier_pressed_ms); looper_double_tap_owned = true; }
     break;
   }
