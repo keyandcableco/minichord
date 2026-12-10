@@ -345,6 +345,15 @@ FLASHMEM void apply_audio_parameter(int adress, int value) {
       case 288:
         looper_length=value;
         break;
+      case 487:
+        keep_silence_ms=value*1000;
+        break;
+      case 488:
+        keep_after=value;
+        break;
+      case 489:
+        keep_pickup=value;
+        break;
       case 287:
         chord_memory_action(value);
         break;
@@ -1565,6 +1574,9 @@ FLASHMEM bool parameter_range(int adress, int16_t &lo, int16_t &hi) {
       case 285: lo=0; hi=3; return true;
       case 286: lo=0; hi=100; return true;
       case 288: lo=0; hi=16; return true;
+      case 487: lo=1; hi=10; return true;
+      case 488: lo=0; hi=2; return true;
+      case 489: lo=0; hi=1; return true;
       case 287: lo=0; hi=5; return true;
       case 290: lo=0; hi=16383; return true;
       case 291: lo=0; hi=16383; return true;
@@ -1602,7 +1614,7 @@ FLASHMEM bool parameter_range(int adress, int16_t &lo, int16_t &hi) {
       case 325: lo=0; hi=511; return true;
       case 326: lo=0; hi=4095; return true;
       case 251: lo=3; hi=10; return true;
-      case 256: lo=0; hi=7; return true;
+      case 256: lo=0; hi=8; return true;
       case 4: lo=0; hi=1024; return true;
       case 5: lo=0; hi=1024; return true;
       case 6: lo=0; hi=1024; return true;
