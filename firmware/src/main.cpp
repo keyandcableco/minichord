@@ -1280,6 +1280,7 @@ enum { LOOP_START, LOOP_RELEASE, LOOP_RETUNE, LOOP_DRUM };
 enum { LOOPER_EMPTY, LOOPER_RECORDING, LOOPER_PLAYING, LOOPER_STOPPED, LOOPER_COUNTIN };
 volatile uint8_t looper_state = LOOPER_EMPTY;   // see LOOPER
 volatile bool looper_overdub = false;
+volatile bool chord_capture_rhythm = false;   // the rhythm is moving a chord voice: its retune is the rhythm's (keep that)
 bool looper_double_tap_owned = false;   // the double tap took the looper's latest step, so a running loop keeps it (see LOOPER)
 volatile uint32_t rythm_beat_ms = 0;   // when the rhythm's latest beat began (its even steps), for the looper
 volatile uint32_t rythm_beat_count = 0;   // beats the rhythm has begun, and whether the latest began a bar (the looper's click)
@@ -3249,7 +3250,10 @@ void acc_play(uint8_t i, int16_t note, float firmness) {
   if(chord_started_notes[i]!=0){
     queue_midi(false, chord_started_notes[i],chord_release_velocity,mpe_chord_channel(i), chord_port);
     chord_started_notes[i]=0;}
+  bool was_rhythm = chord_capture_rhythm;
+  chord_capture_rhythm = true;
   set_chord_voice_frequency(i, note);
+  chord_capture_rhythm = was_rhythm;
   chord_vibrato_envelope_array[i]->noteOn();
   chord_vibrato_dc_envelope_array[i]->noteOn();
   chord_envelope_array[i]->noteOn();
@@ -3465,7 +3469,7 @@ void set_chord_voice_frequency(uint8_t i, int16_t current_note) {
     chord_started_notes[i]=chord_midi_note(current_note);
   }
   if (chord_envelope_array[i]->isActive() && !chord_voice_released[i]) {   // a chord change under a held chord
-    looper_capture(LOOP_RETUNE, 12 + i, chord_voice_note_freq[i], 1, chord_started_notes[i], chord_attack_velocity);
+    looper_capture_from(chord_capture_rhythm, LOOP_RETUNE, 12 + i, chord_voice_note_freq[i], 1, chord_started_notes[i], chord_attack_velocity);
   }
 }
 // setting the harp
@@ -4481,15 +4485,16 @@ FLASHMEM static void keep_ring_order() {
   keep_ring_next = n == keep_ring_max ? 0 : n;
 }
 
-// The hands' last event and whether a hand still holds a voice at the ring's end (ordered first, in
-// the same stretch with interrupts off)
+// The ring's last event and whether a hand still holds a voice at its end (ordered first, in the
+// same stretch with interrupts off). Every event counts, the rhythm's too: in rhythm mode a chord
+// pressed is played by the rhythm, so the rhythm's notes are the only sign of it.
 FLASHMEM static bool keep_hands_end(uint32_t &last, bool &held) {
   bool open[16] = {false}, hand[16] = {false}, any = false;
   uint16_t n = keep_ring_count;
   for (uint16_t i = 0; i < n; i++) {
     const loop_event &e = loop_events[i];
     bool by_hand = e.cycle == 0;
-    if (by_hand) { last = e.t; any = true; }
+    last = e.t; any = true;
     if (e.kind == LOOP_DRUM) continue;
     if (e.kind == LOOP_RELEASE) open[e.voice] = false;
     else { open[e.voice] = true; hand[e.voice] = by_hand; }
@@ -4512,25 +4517,24 @@ FLASHMEM static void looper_keep_finish(uint32_t end) {
   interrupts();
   keep_ring_order();
   uint16_t n = keep_ring_count;
-  // The start: the hands' first event after the last silence of keep_silence_ms (or the ring's first),
+  // The start: the first event after the last silence of keep_silence_ms (or the ring's first),
   // within the limit. Silence is nothing sounding, the rhythm included: it plays on while the hands
   // rest, and its chord changes can be bars apart.
   int32_t span = keep_limit_ms;
   bool on_beat = looper_on_beat();
   float bar = on_beat ? looper_bar_ms() : 0;
-  uint32_t first = 0;                                  // the hands' first event in what's kept
+  uint32_t first = 0;                                  // the first event in what's kept
   bool has_first = false;
   {
     uint8_t sounding = 0;
     bool open[16] = {false};
     uint32_t quiet_since = 0, start = 0;
-    bool quiet_known = false, found = false, waiting = true;   // for the hands, after a silence
+    bool quiet_known = false, found = false, waiting = true;   // for what comes after a silence
     for (uint16_t i = 0; i < n; i++) {
       const loop_event &e = loop_events[i];
       if ((int32_t)(e.t - end) >= 0) break;
-      bool by_hand = e.cycle == 0;
       if (sounding == 0 && quiet_known && e.t - quiet_since >= keep_silence_ms) waiting = true;
-      if (waiting && by_hand) { start = e.t; found = true; waiting = false; }
+      if (waiting) { start = e.t; found = true; waiting = false; }
       if (e.kind != LOOP_DRUM) {
         bool was = open[e.voice];
         open[e.voice] = e.kind != LOOP_RELEASE;
@@ -4542,13 +4546,14 @@ FLASHMEM static void looper_keep_finish(uint32_t end) {
     if (found && (int32_t)(end - start) < span) { span = end - start; first = start; has_first = true; }
   }
   // On the beat, whole bars back from the bar line, rounded up so the start is in. A first note a
-  // little ahead of its bar line goes to it; with keep_pickup one up to a beat ahead is a pickup: the
-  // loop starts at that bar line and the harp's notes ahead of it go to the loop's end, just before
-  // the bar line they led to (a chord there starts the loop on the bar line).
+  // little ahead of its bar line (a sixteenth of a bar) goes to it, the harp's notes there to the
+  // loop's top; with keep_pickup one up to a beat ahead is a pickup: the loop starts at that bar
+  // line and the harp's notes ahead of it go to the loop's end, just before the bar line they led to.
+  // A chord sounding at the bar line starts the loop there either way.
   int32_t bars = 0;
-  float pickup = on_beat && keep_pickup ? looper_beat_ms() : 0;
+  float lead = !on_beat ? 0 : keep_pickup ? looper_beat_ms() : bar * 0.0625f;
   if (on_beat) {
-    bars = max(1L, (long)ceilf((span - max(pickup, bar * 0.0625f)) / bar));
+    bars = max(1L, (long)ceilf((span - lead) / bar));
     while (bars > 1 && bars * bar > keep_limit_ms) bars--;
     span = (int32_t)lroundf(bars * bar);
   }
@@ -4565,13 +4570,14 @@ FLASHMEM static void looper_keep_finish(uint32_t end) {
   // again would pluck it afresh). Its first event in the stretch can't be a let-go or retune of it.
   bool open[16] = {false};
   loop_event at_start[16];
-  loop_event pickups[64];                              // the harp's pickup, its times from the start (negative)
+  loop_event pickups[32];                              // the harp's notes in the lead-in, before the start
   uint8_t pickup_count = 0;
   bool pickup_open[12] = {false};
   uint16_t i = 0;
   for (; i < n && (int32_t)(loop_events[i].t - start) < 0; i++) {
     const loop_event &e = loop_events[i];
-    if (pickup > 0 && has_first && e.cycle == 0 && (int32_t)(e.t - first) >= 0 && (e.kind == LOOP_DRUM || e.voice < 12) && pickup_count < 64) {
+    if (lead > 0 && has_first && e.cycle == 0 && (int32_t)(e.t - first) >= 0 && (float)(int32_t)(start - e.t) <= lead
+        && (e.kind == LOOP_DRUM || e.voice < 12) && pickup_count < 32) {
       bool keep = e.kind == LOOP_DRUM || e.kind == LOOP_START || pickup_open[e.voice];
       if (e.kind != LOOP_DRUM) pickup_open[e.voice] = e.kind != LOOP_RELEASE;
       if (keep) pickups[pickup_count++] = e;
@@ -4590,6 +4596,7 @@ FLASHMEM static void looper_keep_finish(uint32_t end) {
     e.t = 0; e.cycle = 0; e.kind = LOOP_START;
     loop_events[w++] = e;
   }
+  if (!keep_pickup) for (uint8_t v = 0; v < 12; v++) open[v] = open[v] || pickup_open[v];   // at the top: its let-go comes later
   for (; i < n; i++) {
     loop_event e = loop_events[i];
     int32_t t = (int32_t)(e.t - start);
@@ -4606,15 +4613,15 @@ FLASHMEM static void looper_keep_finish(uint32_t end) {
     e.t = t; e.cycle = 0;
     loop_events[w++] = e;
   }
-  if (pickup_count) {                                  // the pickup at the loop's end, in time order with the rest
-    for (uint8_t k = 0; k < pickup_count && w < loop_event_max; k++) {
+  if (pickup_count) {                                  // the lead-in, at the loop's end or its top, in time order with the rest
+    for (uint8_t k = 0; k < pickup_count && w < keep_ring_max; k++) {   // (the room past the ring is the closing let-gos')
       loop_event e = pickups[k];
-      e.t = span + (int32_t)(e.t - start); e.cycle = 0;
+      e.t = keep_pickup ? span + (int32_t)(e.t - start) : 0; e.cycle = 0;
       uint16_t j = w++;
       while (j > 0 && loop_events[j - 1].t > e.t) { loop_events[j] = loop_events[j - 1]; j--; }
       loop_events[j] = e;
     }
-    for (uint8_t v = 0; v < 12; v++) if (pickup_open[v]) open[v] = true;   // let go at the loop's end
+    if (keep_pickup) for (uint8_t v = 0; v < 12; v++) if (pickup_open[v]) open[v] = true;   // let go at the loop's end
   }
   noInterrupts();
   loop_event_count = w;
@@ -4625,10 +4632,24 @@ FLASHMEM static void looper_keep_finish(uint32_t end) {
   loop_phrase_bars = 0;
   if (on_beat && looper_quantize) loop_quantize_pass(span);
   Serial.printf("keep that: %ld ms kept, %u events, ending %lu ms ago", (long)span, (unsigned)loop_event_count, (unsigned long)(millis() - end));
-  if (on_beat) Serial.printf(", %ld bars of %.1f ms, %u pickup events", (long)bars, bar, (unsigned)pickup_count);
+  if (on_beat) Serial.printf(", %ld bars of %.1f ms, %u lead-in events", (long)bars, bar, (unsigned)pickup_count);
   Serial.printf("\n");
-  looper_state = LOOPER_STOPPED;
-  looper_play();
+  // Playing from its top: on the beat at its bar line, its first notes caught up if that was moments
+  // ago (the double tap is known only as its second tap lifts), or the next bar line if it's well
+  // past, so it keeps the rhythm's bars and nothing missed plays in a rush; off the beat now. Pass 0
+  // is the one played, so pass 1 starts at the top.
+  const int32_t catch_up_ms = 150;
+  uint32_t now = millis(), top = now;
+  if (on_beat) {
+    top = end;
+    if ((int32_t)(now - top) > catch_up_ms) top += (uint32_t)lroundf(ceilf((int32_t)(now - top - catch_up_ms) / bar) * bar);
+  }
+  noInterrupts();
+  loop_start_ms = top - span;
+  loop_cycle = 0;
+  loop_played_to = span;
+  looper_state = LOOPER_PLAYING;
+  interrupts();
 }
 
 // Keep that, asked for at (ms): true if a loop was made, or is waiting for its bar line
@@ -7986,7 +8007,10 @@ FLASHMEM void acc_catch_late() {
     } else if (take && chord_envelope_array[v]->isActive() && !chord_voice_released[v]) {
       int16_t note = acc_note(a.role, a.octave, a.before);
       if (note != a.note) {
+        bool was_rhythm = chord_capture_rhythm;
+        chord_capture_rhythm = true;
         set_chord_voice_frequency(v, note);
+        chord_capture_rhythm = was_rhythm;
         a.note = note;
       }
     }
@@ -8332,6 +8356,7 @@ void load_config(int bank_number) {
     chord_envelope_array[i]->noteOff();
     chord_envelope_filter_array[i]->noteOff();
     chord_voice_released[i] = true;
+    if (looper_state == LOOPER_EMPTY) looper_capture(LOOP_RELEASE, 12 + i, 0, 0, 0, 0);   // keep that's ring hears it stop
   }
   trigger_chord = true; //to be ready to retrigger if needed
 
@@ -11608,6 +11633,7 @@ FLASHMEM void panic() {
     chord_envelope_array[i]->release(current_sysex_parameters[141]);   // its own release, for the next
     chord_voice_released[i] = true;
     AudioInterrupts();
+    if (looper_state == LOOPER_EMPTY) looper_capture(LOOP_RELEASE, 12 + i, 0, 0, 0, 0);   // keep that's ring hears it stop
     if (chord_started_notes[i] != 0) {
       queue_midi(false, chord_started_notes[i], chord_release_velocity, mpe_chord_channel(i), chord_port);
       chord_started_notes[i] = 0;
