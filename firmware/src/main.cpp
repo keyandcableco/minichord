@@ -4446,6 +4446,7 @@ FLASHMEM void looper_play() {
 // its end. On the rhythm's beat its end goes on to the next bar line (waiting for it if it's still to
 // come) and its length is whole bars, rounded up; off it there was no beat to play to, so nothing is
 // rounded or quantized.
+bool keep_pickup = true;           // to be a setting: a first note up to a beat ahead of a bar line is a pickup
 uint32_t keep_silence_ms = 3000;   // to be a setting: how long a silence comes before what's kept
 const uint32_t keep_limit_ms = 30000;
 
@@ -4508,6 +4509,8 @@ FLASHMEM static void looper_keep_finish(uint32_t end) {
   int32_t span = keep_limit_ms;
   bool on_beat = looper_on_beat();
   float bar = on_beat ? looper_bar_ms() : 0;
+  uint32_t first = 0;                                  // the hands' first event in what's kept
+  bool has_first = false;
   {
     uint8_t sounding = 0;
     bool open[16] = {false};
@@ -4527,11 +4530,16 @@ FLASHMEM static void looper_keep_finish(uint32_t end) {
       }
       if (sounding == 0) { quiet_since = e.t; quiet_known = true; }
     }
-    if (found && (int32_t)(end - start) < span) span = end - start;
+    if (found && (int32_t)(end - start) < span) { span = end - start; first = start; has_first = true; }
   }
+  // On the beat, whole bars back from the bar line, rounded up so the start is in. A first note a
+  // little ahead of its bar line goes to it; with keep_pickup one up to a beat ahead is a pickup: the
+  // loop starts at that bar line and the harp's notes ahead of it go to the loop's end, just before
+  // the bar line they led to (a chord there starts the loop on the bar line).
   int32_t bars = 0;
-  if (on_beat) {                                       // whole bars back from the bar line, rounded up so the start is in
-    bars = max(1L, (long)ceilf(span / bar - 0.0625f)); // (a first note a little ahead of its bar line goes to it)
+  float pickup = on_beat && keep_pickup ? looper_beat_ms() : 0;
+  if (on_beat) {
+    bars = max(1L, (long)ceilf((span - max(pickup, bar * 0.0625f)) / bar));
     while (bars > 1 && bars * bar > keep_limit_ms) bars--;
     span = (int32_t)lroundf(bars * bar);
   }
@@ -4548,9 +4556,17 @@ FLASHMEM static void looper_keep_finish(uint32_t end) {
   // again would pluck it afresh). Its first event in the stretch can't be a let-go or retune of it.
   bool open[16] = {false};
   loop_event at_start[16];
+  loop_event pickups[64];                              // the harp's pickup, its times from the start (negative)
+  uint8_t pickup_count = 0;
+  bool pickup_open[12] = {false};
   uint16_t i = 0;
   for (; i < n && (int32_t)(loop_events[i].t - start) < 0; i++) {
     const loop_event &e = loop_events[i];
+    if (pickup > 0 && has_first && e.cycle == 0 && (int32_t)(e.t - first) >= 0 && (e.kind == LOOP_DRUM || e.voice < 12) && pickup_count < 64) {
+      bool keep = e.kind == LOOP_DRUM || e.kind == LOOP_START || pickup_open[e.voice];
+      if (e.kind != LOOP_DRUM) pickup_open[e.voice] = e.kind != LOOP_RELEASE;
+      if (keep) pickups[pickup_count++] = e;
+    }
     if (e.kind == LOOP_DRUM) continue;
     if (e.kind == LOOP_RELEASE) { open[e.voice] = false; continue; }
     if (e.kind == LOOP_START || !open[e.voice]) at_start[e.voice] = e;
@@ -4581,6 +4597,16 @@ FLASHMEM static void looper_keep_finish(uint32_t end) {
     e.t = t; e.cycle = 0;
     loop_events[w++] = e;
   }
+  if (pickup_count) {                                  // the pickup at the loop's end, in time order with the rest
+    for (uint8_t k = 0; k < pickup_count && w < loop_event_max; k++) {
+      loop_event e = pickups[k];
+      e.t = span + (int32_t)(e.t - start); e.cycle = 0;
+      uint16_t j = w++;
+      while (j > 0 && loop_events[j - 1].t > e.t) { loop_events[j] = loop_events[j - 1]; j--; }
+      loop_events[j] = e;
+    }
+    for (uint8_t v = 0; v < 12; v++) if (pickup_open[v]) open[v] = true;   // let go at the loop's end
+  }
   noInterrupts();
   loop_event_count = w;
   for (uint8_t v = 0; v < 16; v++) { loop_open[v] = open[v]; loop_voice[v] = -1; loop_quantize_shift[v] = 0; }
@@ -4590,7 +4616,7 @@ FLASHMEM static void looper_keep_finish(uint32_t end) {
   loop_phrase_bars = 0;
   if (on_beat && looper_quantize) loop_quantize_pass(span);
   Serial.printf("keep that: %ld ms kept, %u events, ending %lu ms ago", (long)span, (unsigned)loop_event_count, (unsigned long)(millis() - end));
-  if (on_beat) Serial.printf(", %ld bars of %.1f ms", (long)bars, bar);
+  if (on_beat) Serial.printf(", %ld bars of %.1f ms, %u pickup events", (long)bars, bar, (unsigned)pickup_count);
   Serial.printf("\n");
   looper_state = LOOPER_STOPPED;
   looper_play();
@@ -4648,14 +4674,14 @@ FLASHMEM void looper_step(uint32_t at) {
   }
 }
 
-// The double tap's step with keep that on it (value 8): on an empty looper keep that, or record if
-// there's nothing to keep; a count-in or recording takes its usual step; a loop is let go of, back
+// The double tap's step with keep that on it (value 8): on an empty looper keep that (with nothing
+// to keep, nothing happens); a count-in or recording takes its usual step; a loop is let go of, back
 // to an empty looper listening for the next keep. keep_after (to be a setting): 0 a playing loop
 // is cleared at once, 1 it's stopped first and cleared on the next, 2 the looper's usual steps.
 uint8_t keep_after = 0;
 FLASHMEM void looper_keep_step(uint32_t at) {
   switch (looper_state) {
-    case LOOPER_EMPTY: if (!looper_keep(at)) looper_record(at); break;
+    case LOOPER_EMPTY: looper_keep(at); break;   // nothing to keep: nothing happens
     case LOOPER_PLAYING: if (keep_after == 0) looper_clear(); else looper_step(at); break;
     case LOOPER_STOPPED: if (keep_after <= 1) looper_clear(); else looper_step(at); break;
     default: looper_step(at); break;
