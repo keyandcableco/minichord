@@ -22,7 +22,7 @@
 const uint16_t firmware_version_adress = 7;   // where the writing firmware's version is stamped
 void apply_preset_version(int bank_number);
 void apply_harp_thresholds();
-int version_ID=133; //to be read 00.03, stored at adress 7 in memory (18: 24-EDO, the quarter-tone modifier; 19: knob layer; 20: formants; 21: push and pop; 22: palm mute, harp midi notes ring; 23: harp pluck on lift; 24: usb audio, 244; 25: harp plate, touch thresholds, harp ribbon; 26: knobs and double tap reach 236 on; 27: hover, 249-251; 28: touch velocity and pressure, 252-253; 29: MIDI in plays, 8; 30: plucked string model, 217-219; 31: the parameter array grows to 512, page 1 from 256; 32: the looper, 256; 33: string spread and chord ensemble, 257-259; 34: the vocoder, 260-262; 35: strum velocity, 263; 36: sampled instruments, 264-265; 37: the double tap works a looper on the computer, 256 action 7; 38: generator scales, 267-269; 39: a push can replace the one held, and loading another bank drops it; 40: a knob holds its sweep within the setting's range; 41: each chord note's own voice, 270-273; 42: rhythm styles, 274-280; 43: MIDI clock out, 266; 44: tap tempo counts, 281; 45: rhythm mode from MIDI (command 8, CC 102 and 103) and MIDI chords, 282; 46: the looper in time, 283-286; 47: chord memory, 287; 48: looper length, 288; 49: koto press, 289; 50: the preset's name, 290-301; 51: hammer-on, 302; 52: the phone follower, 303-313; 53: rhythm variation B, fills, breaks, intro and ending, 314-319; 54: fingered glide, 320; 55: double tap hold, 321; 56: revert and panic, 322-323; 57: the held chord pressed again, 324; 58: alternate hover, 325-326; 59: the DJ box and the harp that plays the song, 327-333, voice source 5; 60: drums, 334-343; 61: the tabla recorded, preset storage 1 MB to 512 kB; 62: the dayan tuned to the key; 63: the step scale, 344-346, and the custom scale read by name in 19, 24 and 31; 64: koto press in steps and its snap, 347-348, modifier step, 349, ribbon step snap, 350; 65: melodic direction and the down forms, 351-355, the maqams, scalar harp modes 14 and 15, 356-357; 66: purity, 358; 67: your own temperament, 359-370, from MIDI Tuning Standard messages too, and MTS output, 371; 68: the drone, 372-375; 69: hammer-on time, 376, tabla laya, 377, drum and drone reverb, 378-379, speed ramp, 380, the looper keeps harp drums, sampled chord voices glide, the dayan on the drone's Sa; 70: preset storage 512 kB to 128 kB, which held only two presets; 71: back to 512 kB; 72: the twelve presets in one file, presets.bin, preset storage 256 kB; 73: four more sampled instruments, voice source 6-9: vibraphone, bass, sitar, electric piano; 74: the tanpura's jawari, 381; 75: upside down for a left-handed player, 384; 76: the locks, 385; 77: the presets in raw flash, the top 32 kB, and the samples as mu-law; 78: the reed piano, voice source 10, its bark and tremolo, 386-387; 79: kalimba, marimba and the tonewheel organ, voice source 11-13, the organ's drawbars and percussion, 388-389; 80: upright bass and accordion, voice source 14-15; 81: brothers, 390; 84: brothers under every standard chord (82 is the TRS MIDI out, on its own branch; 83 went unused); 85: the cliqhop kit, drum kit 12, and its grooves, 44-47; 86: the time signature, 393; 87: brothers again, 394; 88: brothers strikes the block with retrigger chords on; 89: chords follow the harp's touch, 395; 92: usb audio 2 at full speed, its recording at 44.1 or 48 kHz (90 and 91 are on their own branches); 93: the plates numbered from the released ones, 1 the Keymaster, 2 the piano plate and its neighbour guard, 416, 3 twin rows and 4 framed strings, each with its touch calibration, and harp touch scale, 418; zipper 24, the arcade wheel and the fretless wrap move to 8-10; 95: the strip guard, 417, on the stock strip and framed strings, on by default, and the plates' own touch thresholds (241 and 242 at 0); 94 was the strip guard's first form, off by default, on the bench only; 96: hover per plate, and its charge fit checked; 97: a default lock a newer firmware brings is locked at its default on an instrument that already has its locks, as 416-418 now are on one upgraded from 76-96; 98: plate detect, 422, the plate fitted known by how its zones read at rest, learned on each instrument and shown on the LED, and a plate swapped with the power on waited out and recalibrated; 99: the arcade wheel's bearing from the centre of its readings, corrected, quiet while A or B is pressed, and the neighbour guard on it; zipper 24's wrap island read by a margin, and where that can't tell the ends apart, by the end a touch is at or last left; hover measured on both; 100: a chord change strikes once, a press under a sounding line no longer asking for the chord again, and a slash waits 250 ms; 101: the drum pads, harp plate 13, read as 28 places, twelve pads and the sixteen seams between them, each seam a sound of its own with harp drums, drum seams, 419; drum press, 426, a struck pad pressed chokes a cymbal or bends a skin, the bayan's meend, and pads mute the groove, 427, a resting finger holds its voice out of the groove, both on any plate with harp drums; melodic pads, 446, the 28 places as 28 notes, a key pressed into damped; drum groove 48, kendang; plate detect's window widens for a plate resting low, and a print keeps a zone far from the plate's mean; a hand slapped across the strings plays, and a flat hand lifted isn't taken for no plate on; the harp's filter corner and keytrack act on the strings already sounding; the vibrato and pitch envelope reach the sample voices; 102: the harp volume knob is harp drums' level, half way as before; 112: the old filesystem's presets.bin, from firmware 72 to 76, no longer moved into the preset store, and LittleFS gone with it, 24 kB of fast code RAM and 29 kB of flash back (103 to 111 are on their own branches); 113: your own drum kit, drum kit 13, up to thirteen one-shots of the player's sent from minicontrol over SysEx (F0 7D 6B) into the flash between the firmware and the presets, 256 kB at most, checked at boot and played from there, the studio kit in its place while none is sent (include/user_kit.h); 114: piano glide, harp plate 12, guarded as the piano plate with a strum along its strip let through, and with harp ribbon its keys landing on their notes, in tune, and its strip sliding; 115: control command 11, the minichord restarted into the Teensy's update mode for minicontrol's firmware updater; 116: the kalimba's C#3 without the E-flat4 tine that rang in it, its E-flat4 and the marimba's C3 and G3 looped where they have settled; 120: the joystick harp, harp plate 11 (firmware 101 on its own branch, from 90 and 91's joystick plate): a thumbstick, its click and A and B read through the touch contacts, 396-415, the stick's rest and ends as the real plate reads them, and a strip of twelve places from six pads, harp drums on it too; a drum note struck again sends its note-off first over MIDI, and two strikes of one note within 2 ms go out as one (117 to 119 are on their own branches); 121: the bends (firmware 102 on its own branch), pitch drop, voltage starve, bitcrush, clock bend and stutter on the whole mix, 430-445, spring back and stutter refresh, and control change 75-79 into them (112-116 on 102's branch, now the joystick harp's out); and the bent board, harp plate 5 (firmware 111 on its own branch as plate 21), a harp of thirteen places on six of its lines and touch areas on the other six, the bend rail's five points, the palm pad and the thumb ribbon, each moving a setting of its own, by default the bends, 472-485, and bent board options, 486, its areas played together: catch with the thumb, the harp strikes the held bends, the second knob, rolls, the plug, the palm hold and the chain; 122: a pop leaves the harp plate as it is, the plate fitted rather than one pushed before a swap or before plate detect found it; 125: upside down leaves the plates drawn with their notes as they are drawn, so each key or zone plays the note it shows: the piano plate and piano glide (2 and 12), the chord plates, zipper 24 and the fretless wrap read the right way up, and the bent board's and the joystick plate's harps (5 and 11) unturned, their touch areas and stick still turned; the chord plates' numbers, 6 the tesseract, 7 the torus and 14 the Celtic knot, playing as twelve zones without the strip guard (123 and 124 are on their own branches); 132: the joystick harp against its collar, its stick's ends and centre as the real one reads them and its centre found again each time it is let go, with no plate swap from a click while it is held; the modifier with A, B and the click, joystick mode's 2 latch and 4 freeze; the chord walk, joystick mode's 8 colour, 16 lean, 32 latched and 64 walking bass (include/chord_walk.h); the arcade wheel as its stick, joystick mode's 128, its ring the stick and its hub A and B, playing no notes; and the chord ensemble going on when its depth is set again or swept rather than starting its sweep over; and the DAC's soft mute line driven as an output, held low until setup's end, rather than its pull resistor switched (123, 128 and 131 were these on their own branches; 124, 126, 127, 129 and 130 are on theirs); 133: a progression sent in over SysEx (F0 7D 70) goes into chord memory as if it had been recorded, and chord memory can be read back, Pekka Hakala's progression upload (keyandcableco/minichord#1, include/progression.h))
+int version_ID=135; //to be read 00.03, stored at adress 7 in memory (18: 24-EDO, the quarter-tone modifier; 19: knob layer; 20: formants; 21: push and pop; 22: palm mute, harp midi notes ring; 23: harp pluck on lift; 24: usb audio, 244; 25: harp plate, touch thresholds, harp ribbon; 26: knobs and double tap reach 236 on; 27: hover, 249-251; 28: touch velocity and pressure, 252-253; 29: MIDI in plays, 8; 30: plucked string model, 217-219; 31: the parameter array grows to 512, page 1 from 256; 32: the looper, 256; 33: string spread and chord ensemble, 257-259; 34: the vocoder, 260-262; 35: strum velocity, 263; 36: sampled instruments, 264-265; 37: the double tap works a looper on the computer, 256 action 7; 38: generator scales, 267-269; 39: a push can replace the one held, and loading another bank drops it; 40: a knob holds its sweep within the setting's range; 41: each chord note's own voice, 270-273; 42: rhythm styles, 274-280; 43: MIDI clock out, 266; 44: tap tempo counts, 281; 45: rhythm mode from MIDI (command 8, CC 102 and 103) and MIDI chords, 282; 46: the looper in time, 283-286; 47: chord memory, 287; 48: looper length, 288; 49: koto press, 289; 50: the preset's name, 290-301; 51: hammer-on, 302; 52: the phone follower, 303-313; 53: rhythm variation B, fills, breaks, intro and ending, 314-319; 54: fingered glide, 320; 55: double tap hold, 321; 56: revert and panic, 322-323; 57: the held chord pressed again, 324; 58: alternate hover, 325-326; 59: the DJ box and the harp that plays the song, 327-333, voice source 5; 60: drums, 334-343; 61: the tabla recorded, preset storage 1 MB to 512 kB; 62: the dayan tuned to the key; 63: the step scale, 344-346, and the custom scale read by name in 19, 24 and 31; 64: koto press in steps and its snap, 347-348, modifier step, 349, ribbon step snap, 350; 65: melodic direction and the down forms, 351-355, the maqams, scalar harp modes 14 and 15, 356-357; 66: purity, 358; 67: your own temperament, 359-370, from MIDI Tuning Standard messages too, and MTS output, 371; 68: the drone, 372-375; 69: hammer-on time, 376, tabla laya, 377, drum and drone reverb, 378-379, speed ramp, 380, the looper keeps harp drums, sampled chord voices glide, the dayan on the drone's Sa; 70: preset storage 512 kB to 128 kB, which held only two presets; 71: back to 512 kB; 72: the twelve presets in one file, presets.bin, preset storage 256 kB; 73: four more sampled instruments, voice source 6-9: vibraphone, bass, sitar, electric piano; 74: the tanpura's jawari, 381; 75: upside down for a left-handed player, 384; 76: the locks, 385; 77: the presets in raw flash, the top 32 kB, and the samples as mu-law; 78: the reed piano, voice source 10, its bark and tremolo, 386-387; 79: kalimba, marimba and the tonewheel organ, voice source 11-13, the organ's drawbars and percussion, 388-389; 80: upright bass and accordion, voice source 14-15; 81: brothers, 390; 84: brothers under every standard chord (82 is the TRS MIDI out, on its own branch; 83 went unused); 85: the cliqhop kit, drum kit 12, and its grooves, 44-47; 86: the time signature, 393; 87: brothers again, 394; 88: brothers strikes the block with retrigger chords on; 89: chords follow the harp's touch, 395; 92: usb audio 2 at full speed, its recording at 44.1 or 48 kHz (90 and 91 are on their own branches); 93: the plates numbered from the released ones, 1 the Keymaster, 2 the piano plate and its neighbour guard, 416, 3 twin rows and 4 framed strings, each with its touch calibration, and harp touch scale, 418; zipper 24, the arcade wheel and the fretless wrap move to 8-10; 95: the strip guard, 417, on the stock strip and framed strings, on by default, and the plates' own touch thresholds (241 and 242 at 0); 94 was the strip guard's first form, off by default, on the bench only; 96: hover per plate, and its charge fit checked; 97: a default lock a newer firmware brings is locked at its default on an instrument that already has its locks, as 416-418 now are on one upgraded from 76-96; 98: plate detect, 422, the plate fitted known by how its zones read at rest, learned on each instrument and shown on the LED, and a plate swapped with the power on waited out and recalibrated; 99: the arcade wheel's bearing from the centre of its readings, corrected, quiet while A or B is pressed, and the neighbour guard on it; zipper 24's wrap island read by a margin, and where that can't tell the ends apart, by the end a touch is at or last left; hover measured on both; 100: a chord change strikes once, a press under a sounding line no longer asking for the chord again, and a slash waits 250 ms; 101: the drum pads, harp plate 13, read as 28 places, twelve pads and the sixteen seams between them, each seam a sound of its own with harp drums, drum seams, 419; drum press, 426, a struck pad pressed chokes a cymbal or bends a skin, the bayan's meend, and pads mute the groove, 427, a resting finger holds its voice out of the groove, both on any plate with harp drums; melodic pads, 446, the 28 places as 28 notes, a key pressed into damped; drum groove 48, kendang; plate detect's window widens for a plate resting low, and a print keeps a zone far from the plate's mean; a hand slapped across the strings plays, and a flat hand lifted isn't taken for no plate on; the harp's filter corner and keytrack act on the strings already sounding; the vibrato and pitch envelope reach the sample voices; 102: the harp volume knob is harp drums' level, half way as before; 112: the old filesystem's presets.bin, from firmware 72 to 76, no longer moved into the preset store, and LittleFS gone with it, 24 kB of fast code RAM and 29 kB of flash back (103 to 111 are on their own branches); 113: your own drum kit, drum kit 13, up to thirteen one-shots of the player's sent from minicontrol over SysEx (F0 7D 6B) into the flash between the firmware and the presets, 256 kB at most, checked at boot and played from there, the studio kit in its place while none is sent (include/user_kit.h); 114: piano glide, harp plate 12, guarded as the piano plate with a strum along its strip let through, and with harp ribbon its keys landing on their notes, in tune, and its strip sliding; 115: control command 11, the minichord restarted into the Teensy's update mode for minicontrol's firmware updater; 116: the kalimba's C#3 without the E-flat4 tine that rang in it, its E-flat4 and the marimba's C3 and G3 looped where they have settled; 120: the joystick harp, harp plate 11 (firmware 101 on its own branch, from 90 and 91's joystick plate): a thumbstick, its click and A and B read through the touch contacts, 396-415, the stick's rest and ends as the real plate reads them, and a strip of twelve places from six pads, harp drums on it too; a drum note struck again sends its note-off first over MIDI, and two strikes of one note within 2 ms go out as one (117 to 119 are on their own branches); 121: the bends (firmware 102 on its own branch), pitch drop, voltage starve, bitcrush, clock bend and stutter on the whole mix, 430-445, spring back and stutter refresh, and control change 75-79 into them (112-116 on 102's branch, now the joystick harp's out); and the bent board, harp plate 5 (firmware 111 on its own branch as plate 21), a harp of thirteen places on six of its lines and touch areas on the other six, the bend rail's five points, the palm pad and the thumb ribbon, each moving a setting of its own, by default the bends, 472-485, and bent board options, 486, its areas played together: catch with the thumb, the harp strikes the held bends, the second knob, rolls, the plug, the palm hold and the chain; 122: a pop leaves the harp plate as it is, the plate fitted rather than one pushed before a swap or before plate detect found it; 125: upside down leaves the plates drawn with their notes as they are drawn, so each key or zone plays the note it shows: the piano plate and piano glide (2 and 12), the chord plates, zipper 24 and the fretless wrap read the right way up, and the bent board's and the joystick plate's harps (5 and 11) unturned, their touch areas and stick still turned; the chord plates' numbers, 6 the tesseract, 7 the torus and 14 the Celtic knot, playing as twelve zones without the strip guard (123 and 124 are on their own branches); 132: the joystick harp against its collar, its stick's ends and centre as the real one reads them and its centre found again each time it is let go, with no plate swap from a click while it is held; the modifier with A, B and the click, joystick mode's 2 latch and 4 freeze; the chord walk, joystick mode's 8 colour, 16 lean, 32 latched and 64 walking bass (include/chord_walk.h); the arcade wheel as its stick, joystick mode's 128, its ring the stick and its hub A and B, playing no notes; and the chord ensemble going on when its depth is set again or swept rather than starting its sweep over; and the DAC's soft mute line driven as an output, held low until setup's end, rather than its pull resistor switched (123, 128 and 131 were these on their own branches; 124, 126, 127, 129 and 130 are on theirs); 133: a progression sent in over SysEx (F0 7D 70) goes into chord memory as if it had been recorded, and chord memory can be read back, Pekka Hakala's progression upload (keyandcableco/minichord#1, include/progression.h); 135: what's been tried, a map kept in flash of the chords, moves, features and settings a player has used, and a record of each session, read and cleared over SysEx (F0 7D 71), paused in EEPROM byte 2 (include/tried.h; 134 is keep that, keyandcableco/minichord#4))
 //>>BUTTON ARRAYS<<
 debouncer harp_array[12];
 const uint16_t harp_debounce_us = 4000;   // the harp pads' settle, shorter than the buttons' (see setup)
@@ -1327,6 +1327,25 @@ void drums_update();
 void user_kit_boot();
 bool user_kit_message(const byte *data, uint32_t length);
 bool progression_message(const byte *data, uint32_t length);
+// WHAT'S BEEN TRIED: its core here, so a hook anywhere below can name a feature; include/tried.h, the
+// Teensy's side, comes after the preset store's flash routines (crc32_update is theirs)
+static uint32_t crc32_update(uint32_t crc, const uint8_t *p, uint32_t n);
+#define TRIED_COLD FLASHMEM
+#define TRIED_ROM PROGMEM
+#define TRIED_CRC32 crc32_update
+#include "tried_core.h"
+void tried_boot();
+bool tried_message(const byte *data, uint32_t length);
+void tried_update();
+void tried_feature(uint8_t f);
+void tried_setting(uint16_t adress);
+void tried_knob(int adress, bool alternate);
+void tried_editor_setting(uint16_t adress);
+void tried_tally(uint8_t t);
+void tried_chord();
+void tried_touch();
+void tried_bank_change();
+bool tried_engine_pluck = false;   // a pluck the phone follower's strum makes, not a hand's
 void user_kit_update();
 const drum_kit_t *user_kit_playing();
 uint32_t user_kit_generation();
@@ -2870,6 +2889,7 @@ static inline uint8_t bends_interact_now() { return max(bends_interact, interact
 FLASHMEM void bend_apply() {
   float d[5];
   for (uint8_t k = 0; k < 5; k++) d[k] = fmaxf(fmaxf(bend_setting[k] * spring_factor[k], bend_cc[k]), bend_touch[k]) / 100.0f;
+  for (uint8_t k = 0; k < 5; k++) if (bend_cc[k] > 0 || bend_touch[k] > 0) tried_feature(tried::F_BEND);   // a hand's or a controller's, not a preset's depth
   float clock = (clock_bend_faster ? 1.0f : -1.0f) * d[3];
   if (clock_touch_on && fabsf(clock_touch) >= d[3]) clock = clock_touch;
   clock_bend_base = powf(2.0f, 2.0f * clock);   // a quarter or four times the tempo at 100
@@ -2995,6 +3015,7 @@ void bent_options(int value);
 FLASHMEM bool mts_receive(const byte *data, uint32_t length) {
   if (user_kit_message(data, length)) return true;   // the user drum kit's messages (F0 7D 6B), see USER KIT
   if (progression_message(data, length)) return true;   // a progression for chord memory (F0 7D 70), see PROGRESSION UPLOAD
+  if (tried_message(data, length)) return true;   // what's been tried, read or cleared (F0 7D 71), see WHAT'S BEEN TRIED
   if (length < 6 || data[0] != 0xF0 || (data[1] != 0x7E && data[1] != 0x7F) || data[3] != 0x08) return false;
   float cents[12];
   if (data[4] == 0x08 && length >= 21) {
@@ -3105,6 +3126,7 @@ void processMIDI(void) {
           Serial.println(value);
           current_sysex_parameters[adress] = value;
           apply_audio_parameter(adress, value);
+          tried_editor_setting(adress);   // counted only if it comes alone, not in a preset's burst
         }
         usb_audio_since = 0;                           // a restart waits till the settings stop coming
       }
@@ -6723,6 +6745,8 @@ static void drum_section_window(double t0, double t1) {
 // The harp's strings as the kit's first twelve voices, low string the kick, as firmly as touched
 // (the drum pads' places, and the joystick harp's places, which are its strings)
 void drum_pad(uint8_t place, int16_t strength) {
+  tried_touch();
+  tried_feature(tried::F_HARP_DRUMS);
   float firm = strength > 0 ? touch_firmness(strength) : 1.0f;
   uint8_t velocity = (uint8_t)lroundf(127 * (0.35f + 0.65f * firm));
   drum_hit(place, velocity);
@@ -7653,6 +7677,7 @@ FLASHMEM void midi_chord_update() {
 // here, and true; anything else is left to the rest of processMIDI
 FLASHMEM bool midi_chord_message(uint8_t type, uint8_t cable, uint8_t channel, uint8_t data1, uint8_t data2) {
   if (!midi_chords || !rythm_mode || cable != chord_port || channel != chord_channel) return false;
+  tried_feature(tried::F_MIDI_CHORDS);
   uint32_t bit = 1UL << (data1 % 32);
   uint8_t word = data1 / 32;
   if (type == usbMIDI.NoteOn && data2 > 0) {
@@ -7815,6 +7840,7 @@ FLASHMEM static void flash_erase(void *addr, uint32_t len) {
 }
 #include "user_kit.h"   // USER KIT: drum kit 13, the player's own, in the flash below the presets
 #include "progression.h"   // PROGRESSION UPLOAD: a progression for chord memory, over SysEx
+#include "tried.h"   // WHAT'S BEEN TRIED: a map of what the player has used, in the flash below the presets
 static inline const uint8_t *preset_half(int h) { return (const uint8_t *)(preset_store_base + h * preset_half_size); }
 static inline const uint8_t *preset_slot(const uint8_t *half, int bank, uint16_t parameters) {
   return half + sizeof(preset_store_header) + (uint32_t)bank * parameters * 2;
@@ -8207,6 +8233,7 @@ FLASHMEM void setup() {   // once, at power on: run from flash to leave RAM1 to 
   Serial.println("Loading the preset");
   load_config(current_bank_number);
   user_kit_boot();             // the user drum kit, checked in full (see USER KIT)
+  tried_boot();                // what's been tried: its three sectors checked, before the DAC is unmuted (see WHAT'S BEEN TRIED)
   // initializing the strings
   for (int i = 0; i < 12; i++) {
     current_harp_notes[i] = harp_string_note(i, slash_chord, sharp_active);
@@ -8430,6 +8457,7 @@ float strum_softness(int16_t position) {
 // A string sounds: tuned to the note its pad plays now, its envelopes started,
 // its midi note sent.
 void pluck_string(uint8_t i) {
+  if (!tried_engine_pluck) tried_touch();   // a hand's: the stock strings, the strip's places, the ribbon
   looper_voice_taken(true, i);
   string_strum_softness[i] = pluck_strum;
   midi_in_harp[i].owned = false;   // the harp takes the voice back from an incoming note
@@ -10101,7 +10129,10 @@ FLASHMEM int neighbour_guard_land(uint8_t i, int value, const int16_t (&strength
     return pad_shadow[i] ? 0 : 2;
   }
   if (!pad_shadow[i]) return value;
-  if (value == 1 || !harp_array[i].read_value()) pad_shadow[i] = false;   // lifted unheard: nothing to let go
+  if (value == 1 || !harp_array[i].read_value()) {   // lifted unheard: nothing to let go
+    pad_shadow[i] = false;
+    tried_tally(strip_family() ? tried::T_STRIP_GUARD : tried::T_NEIGHBOUR_GUARD);   // a touch the guard silenced for good
+  }
   return 0;
 }
 
@@ -10760,6 +10791,7 @@ void handle_harp() {
     }
     if (!palm_down && held >= palm_mute_pads) {
       palm_mute();
+      tried_feature(tried::F_PALM_MUTE);
       palm_down = true;
       palm_landed = now;
     }
@@ -10807,6 +10839,7 @@ void handle_harp() {
     }
     if (value == 2 && string_palmed[i]) {
       // landed under the palm: silent until lifted
+      tried_tally(tried::T_PALM_MUTE);
     } else if (value == 1 && string_palmed[i]) {
       string_palmed[i] = false;   // the palm already stopped it
     } else if (harp_pluck_on_lift) {
@@ -11222,6 +11255,7 @@ void update_chord_notes() {
     if (brothers_note >= 0 && brothers_role(brothers_note % EDO) != 1) brothers_note = -1;
     build_chord_notes();
     chord_memory_record_chord();
+    tried_chord();   // where chord memory records one: a press, not a replay (see WHAT'S BEEN TRIED)
     Serial.println("Updating frequencies");
     if (!rythm_mode && !trigger_chord && !retrigger_chord) {
       // What a voice still to start will play moves to the new chord first, then the sounding
@@ -11404,15 +11438,18 @@ void handle_hold_button() {
     if (rythm_mode && rhythm_fill_combo && chord_matrix_array[0].read_value()) {
       acc_fill_request(false);    // the modifier held: a fill, not a tap of the tempo
       modifier_combo_used = true;
+      tried_feature(tried::F_FILL);
     } else if (!rythm_mode) {
       Serial.println("Switching mode");
       continuous_chord = !continuous_chord;
+      tried_feature(tried::F_HOLD_TAP);
       analogWrite(RYTHM_LED_PIN, 255 * continuous_chord);
       if (current_line == -1) {
         trigger_chord = true;
       }
     } else {
       acc_tap();
+      tried_feature(tried::F_HOLD_TAP);
     }
     since_last_button_push = 0;
   } else if (hold_transition == 1 && since_last_button_push > 800) {
@@ -11532,6 +11569,7 @@ void handle_key_change_mode(uint8_t up_transition, uint8_t down_transition, bool
 
     if (chord_pressed && selected_key != -1 && selected_key != key_signature_selection) {
       key_signature_selection = selected_key;
+      tried_feature(tried::F_KEY_CHANGE);
       current_sysex_parameters[35] = selected_key;
       update_harp_notes();
       update_chord_notes();
@@ -11592,6 +11630,7 @@ void handle_preset_change(uint8_t up_transition, uint8_t down_transition, bool u
   if (pending_preset_change && (released || (window_elapsed && only_one_held))) {
     pending_preset_change = false;
     Serial.println(pending_up ? "Switching to next preset" : "Switching to last preset");
+    tried_bank_change();   // what's been tried, written now if USB audio held it back
     if (!sysex_controler_connected && flag_save_needed) {
       save_config(current_bank_number, false);
     }
@@ -11725,6 +11764,7 @@ void toggle_double_tap_target(bool actions = true) {
       double_tap_applied[k] = value;
       current_sysex_parameters[adress] = value;
       apply_audio_parameter(adress, value);
+      tried_setting(adress);
       any = true;
     }
     if (!any) return;                               // nothing assigned: the gesture does nothing
@@ -12037,6 +12077,7 @@ void handle_hover(bool alternate) {
     // a preset load or an editor puts the stored value back: while hover is up, apply it again now and then
     if (hover_position > 0 && since_refresh > 250) hover_reapply = true;
     if (value != applied || hover_reapply) {
+      if (value != applied && hover_position > 0) tried_feature(tried::F_HOVER);   // a hand over it, not a preset's value moving
       apply_audio_parameter(target, value);
       applied = value;
       hover_reapply = false;
@@ -13023,7 +13064,9 @@ static void phone_strum_pluck(uint8_t i) {
   }
   pluck_strength = -1;
   pluck_strum = -1;
+  tried_engine_pluck = true;   // the follower's strum, not the player's: what's been tried doesn't count it
   pluck_string(i);
+  tried_engine_pluck = false;
   string_plucked[i] = true;
 }
 
@@ -13148,6 +13191,7 @@ void loop() {
   if (modifier_preset_combo && chord_matrix_array[0].read_value() && !(up_state && down_state) && (up_transition == 2 || down_transition == 2)) {
     modifier_combo_used = true;
     preset_action(down_transition == 2 ? 1 : 2);
+    tried_feature(tried::F_MODIFIER_BANK);
     up_transition = down_transition = 0;   // consumed: no preset change arms on this press
   }
   handle_key_change_mode(up_transition, down_transition, up_state, down_state);
@@ -13158,6 +13202,9 @@ void loop() {
   flag_save_needed |= chord_pot.update_parameter(alternate);
   flag_save_needed |= harp_pot.update_parameter(alternate);
   flag_save_needed |= mod_pot.update_parameter(alternate);
+  tried_knob(chord_pot.take_turned(), alternate);
+  tried_knob(harp_pot.take_turned(), alternate);
+  tried_knob(mod_pot.take_turned(), alternate);
   if (knob_midi) send_knob_ccs();
   handle_hover(alternate);
 
@@ -13178,6 +13225,7 @@ void loop() {
         tap_count = 0;
         modifier_holding = true;
         toggle_double_tap_target();
+        tried_feature(tried::F_TAP_HOLD);
       }
     } else if (!modifier_down && modifier_was_down && modifier_holding) {
       modifier_holding = false;
@@ -13190,6 +13238,7 @@ void loop() {
         if (tap_count == 1 && since_first_tap < modifier_tap_gap) {
           tap_count = 0;
           toggle_double_tap_target();
+          tried_feature(tried::F_DOUBLE_TAP);
         } else {
           tap_count = 1;
           since_first_tap = 0;
@@ -13243,6 +13292,7 @@ void loop() {
   drums_update();
   samples_update();
   chord_samples_glide();
+  tried_update();
   lfo_rates_update();
   // The only point at which this firmware transmits MIDI. Must stay last, and must
   // stay in loop() -- see the MIDI OUTPUT QUEUE comment above.

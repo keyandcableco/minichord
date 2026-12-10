@@ -26,7 +26,11 @@ class potentiometer{
   // doesn't jump to wherever the knob happens to be. Knob layer asks for it; holding the modifier
   // doesn't, and behaves as it always has.
   void pickup_on_next_switch();
+  // The setting a turn of the knob moved since the last call, or -1: a turn, not a preset or an editor
+  // changing the setting under it
+  int take_turned() { int a = turned; turned = -1; return a; }
   private:
+  int turned=-1;
   //Memory variable
   int potentiometer_smoothed_value=0; //smoothing of the analog reading
   int potentiometer_old_value=0; //old value to detect if we meet threshold

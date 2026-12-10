@@ -104,6 +104,7 @@ void potentiometer::force_update(){
     uint16_t output_value=sweep(alternate_adress, alternate_range, alternate_value, discrete);
     if(discrete){ last_discrete_adress=alternate_adress; last_discrete_output=output_value; last_discrete_reading=alternate_value; }
     apply_audio_parameter(alternate_adress, output_value); //now apply the value that was saved for the alternate. That allows to memorize the settings of the user.
+    turned=-1; // a preset load, not a turn of the knob
 }
 
 void potentiometer::pickup_on_next_switch(){
@@ -144,6 +145,7 @@ bool potentiometer::update_parameter(bool alternate_flag){
     }
 
     if(abs(potentiometer_old_value-potentiometer_smoothed_value)>threshold || trigger_change){
+        if(!trigger_change) turned=alternate_flag ? alternate_adress : main_adress;
         trigger_change=false;
         this->potentiometer_old_value=potentiometer_smoothed_value;
         if(!alternate_flag ){

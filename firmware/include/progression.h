@@ -69,6 +69,7 @@ FLASHMEM static void progression_write(const uint8_t *data, uint32_t length, uin
     chord_memory_show();
   }
   progression_status(progression::OP_WRITE, progression::STATUS_OK, cable);
+  tried_feature(tried::F_PROGRESSION_UPLOAD);
 }
 
 FLASHMEM static void progression_read(uint8_t cable) {
