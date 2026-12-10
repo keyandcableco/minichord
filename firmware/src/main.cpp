@@ -7824,13 +7824,24 @@ FLASHMEM static uint32_t crc32_update(uint32_t crc, const uint8_t *p, uint32_t n
 }
 // The core's flash write is one page-program command, so at most 256 bytes and within a page (LittleFS
 // wrote 128 at a time); the cache is purged where the flash changed, as the core does for a write.
+// The core hands the bytes to the FlexSPI's FIFO register with memcpy, 8 at a time, and memcpy ends a
+// word-aligned copy of 3 or 7 with a byte and then a halfword at an odd address: unaligned, on a
+// peripheral's register, a UsageFault, taken with interrupts off and the command half sent (the reboot
+// eight seconds later, the page part written). A length 3 past a multiple of 4 is written as two, its last
+// byte alone. What's been tried found it (firmware 135's first device test); the presets' and LittleFS's
+// even lengths never met it, though a user kit's last page could have.
 FLASHMEM static void flash_program(void *addr, const void *data, uint32_t len) {
   uint8_t *a = (uint8_t *)addr;
   const uint8_t *d = (const uint8_t *)data;
   while (len) {
     uint32_t room = 256 - ((uint32_t)a & 255);
     uint32_t n = len < room ? len : room;
-    eepromemu_flash_write(a, d, n);
+    if ((n & 3) == 3) {
+      eepromemu_flash_write(a, d, n - 1);
+      eepromemu_flash_write(a + n - 1, d + n - 1, 1);
+    } else {
+      eepromemu_flash_write(a, d, n);
+    }
     a += n; d += n; len -= n;
   }
 }
