@@ -141,7 +141,12 @@ def setting_names():
         d = json.load(open(path))
     except OSError:
         return {}
-    return {p["sysex_adress"]: p["name"] for group in d.values() for p in group if "sysex_adress" in p}
+    found = [(p["sysex_adress"], g.split("_")[0], p["name"]) for g, group in d.items() for p in group if "sysex_adress" in p]
+    count = {}
+    for _, _, name in found:
+        count[name] = count.get(name, 0) + 1
+    # a name two groups share (global gain: the harp's 2, the chord's 3) is given its group
+    return {a: f"{g} {name}" if count[name] > 1 else name for a, g, name in found}
 
 
 def mark(tried_habit):
@@ -198,6 +203,7 @@ def show_sessions(a, b):
     if not sectors:
         print("sessions: none")
         return
+    shown = 0
     for before, s in sorted(sectors, key=lambda t: t[0]):
         size, slots = s[5], int.from_bytes(s[6:8], "little")
         for k in range(slots):
@@ -207,6 +213,7 @@ def show_sessions(a, b):
             number = before + k + 1
             if slot[0] != 0 or zlib.crc32(slot[:4]) & 0xFFFF != int.from_bytes(slot[4:6], "little"):
                 print(f"  session {number}: torn")
+                shown += 1
                 continue
             bits = [SESSION_BITS[i] if i < len(SESSION_BITS) else f"#{i}" for i in range(32) if on(slot[8:12], i)]
             tallies = []
@@ -217,6 +224,9 @@ def show_sessions(a, b):
                     tallies.append(f"{TALLIES[t]} {1 << top}+")
             print(f"  session {number}: plate {slot[1]}, firmware {int.from_bytes(slot[2:4], 'little')}; "
                   f"{', '.join(bits) or 'no features'}; {', '.join(tallies) or 'no touches'}")
+            shown += 1
+    if not shown:
+        print("  none")
 
 
 def main():
