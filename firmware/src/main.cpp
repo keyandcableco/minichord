@@ -11958,6 +11958,9 @@ const float hover_full_cm = 2;
 const float hover_touch_counts = 20.0f;           // past this it's a hand on the plate (more on a plate that pulls harder)
 const float hover_least_pull = 0.30f;             // no reach is set nearer the idle than this: the player's own movements stir about 0.1
 float hover_position = 0;                         // 0 to 1, after the hold: what the setting follows
+// What's been tried counts a hover that came this near: a hand held over the strip on purpose came to
+// 0.91-1.00, one playing or passing by to 0.38 at most (one player, the stock strip, 2026-12-10)
+const float hover_tried = 0.6f;
 
 // How far a palm d cm above the plate pulls the reading, for an idle reading of idle: pull_5cm per count
 // of the idle reading at 5 cm (the pull grows with the charge), falling off as the distance to k_near
@@ -12088,7 +12091,9 @@ void handle_hover(bool alternate) {
     // a preset load or an editor puts the stored value back: while hover is up, apply it again now and then
     if (hover_position > 0 && since_refresh > 250) hover_reapply = true;
     if (value != applied || hover_reapply) {
-      if (value != applied && hover_position > 0) tried_feature(tried::F_HOVER);   // a hand over it, not a preset's value moving
+      // a hand held near, moving the setting off the preset's (not one playing or passing by, nor a preset's
+      // value moving); as it stands, so a setting hover moves by one step, at 0.5, counts too
+      if (hover_position >= hover_tried && value != from) tried_feature(tried::F_HOVER);
       apply_audio_parameter(target, value);
       applied = value;
       hover_reapply = false;
