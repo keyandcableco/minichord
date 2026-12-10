@@ -22,7 +22,7 @@
 const uint16_t firmware_version_adress = 7;   // where the writing firmware's version is stamped
 void apply_preset_version(int bank_number);
 void apply_harp_thresholds();
-int version_ID=133; //to be read 00.03, stored at adress 7 in memory (18: 24-EDO, the quarter-tone modifier; 19: knob layer; 20: formants; 21: push and pop; 22: palm mute, harp midi notes ring; 23: harp pluck on lift; 24: usb audio, 244; 25: harp plate, touch thresholds, harp ribbon; 26: knobs and double tap reach 236 on; 27: hover, 249-251; 28: touch velocity and pressure, 252-253; 29: MIDI in plays, 8; 30: plucked string model, 217-219; 31: the parameter array grows to 512, page 1 from 256; 32: the looper, 256; 33: string spread and chord ensemble, 257-259; 34: the vocoder, 260-262; 35: strum velocity, 263; 36: sampled instruments, 264-265; 37: the double tap works a looper on the computer, 256 action 7; 38: generator scales, 267-269; 39: a push can replace the one held, and loading another bank drops it; 40: a knob holds its sweep within the setting's range; 41: each chord note's own voice, 270-273; 42: rhythm styles, 274-280; 43: MIDI clock out, 266; 44: tap tempo counts, 281; 45: rhythm mode from MIDI (command 8, CC 102 and 103) and MIDI chords, 282; 46: the looper in time, 283-286; 47: chord memory, 287; 48: looper length, 288; 49: koto press, 289; 50: the preset's name, 290-301; 51: hammer-on, 302; 52: the phone follower, 303-313; 53: rhythm variation B, fills, breaks, intro and ending, 314-319; 54: fingered glide, 320; 55: double tap hold, 321; 56: revert and panic, 322-323; 57: the held chord pressed again, 324; 58: alternate hover, 325-326; 59: the DJ box and the harp that plays the song, 327-333, voice source 5; 60: drums, 334-343; 61: the tabla recorded, preset storage 1 MB to 512 kB; 62: the dayan tuned to the key; 63: the step scale, 344-346, and the custom scale read by name in 19, 24 and 31; 64: koto press in steps and its snap, 347-348, modifier step, 349, ribbon step snap, 350; 65: melodic direction and the down forms, 351-355, the maqams, scalar harp modes 14 and 15, 356-357; 66: purity, 358; 67: your own temperament, 359-370, from MIDI Tuning Standard messages too, and MTS output, 371; 68: the drone, 372-375; 69: hammer-on time, 376, tabla laya, 377, drum and drone reverb, 378-379, speed ramp, 380, the looper keeps harp drums, sampled chord voices glide, the dayan on the drone's Sa; 70: preset storage 512 kB to 128 kB, which held only two presets; 71: back to 512 kB; 72: the twelve presets in one file, presets.bin, preset storage 256 kB; 73: four more sampled instruments, voice source 6-9: vibraphone, bass, sitar, electric piano; 74: the tanpura's jawari, 381; 75: upside down for a left-handed player, 384; 76: the locks, 385; 77: the presets in raw flash, the top 32 kB, and the samples as mu-law; 78: the reed piano, voice source 10, its bark and tremolo, 386-387; 79: kalimba, marimba and the tonewheel organ, voice source 11-13, the organ's drawbars and percussion, 388-389; 80: upright bass and accordion, voice source 14-15; 81: brothers, 390; 84: brothers under every standard chord (82 is the TRS MIDI out, on its own branch; 83 went unused); 85: the cliqhop kit, drum kit 12, and its grooves, 44-47; 86: the time signature, 393; 87: brothers again, 394; 88: brothers strikes the block with retrigger chords on; 89: chords follow the harp's touch, 395; 92: usb audio 2 at full speed, its recording at 44.1 or 48 kHz (90 and 91 are on their own branches); 93: the plates numbered from the released ones, 1 the Keymaster, 2 the piano plate and its neighbour guard, 416, 3 twin rows and 4 framed strings, each with its touch calibration, and harp touch scale, 418; zipper 24, the arcade wheel and the fretless wrap move to 8-10; 95: the strip guard, 417, on the stock strip and framed strings, on by default, and the plates' own touch thresholds (241 and 242 at 0); 94 was the strip guard's first form, off by default, on the bench only; 96: hover per plate, and its charge fit checked; 97: a default lock a newer firmware brings is locked at its default on an instrument that already has its locks, as 416-418 now are on one upgraded from 76-96; 98: plate detect, 422, the plate fitted known by how its zones read at rest, learned on each instrument and shown on the LED, and a plate swapped with the power on waited out and recalibrated; 99: the arcade wheel's bearing from the centre of its readings, corrected, quiet while A or B is pressed, and the neighbour guard on it; zipper 24's wrap island read by a margin, and where that can't tell the ends apart, by the end a touch is at or last left; hover measured on both; 100: a chord change strikes once, a press under a sounding line no longer asking for the chord again, and a slash waits 250 ms; 101: the drum pads, harp plate 13, read as 28 places, twelve pads and the sixteen seams between them, each seam a sound of its own with harp drums, drum seams, 419; drum press, 426, a struck pad pressed chokes a cymbal or bends a skin, the bayan's meend, and pads mute the groove, 427, a resting finger holds its voice out of the groove, both on any plate with harp drums; melodic pads, 446, the 28 places as 28 notes, a key pressed into damped; drum groove 48, kendang; plate detect's window widens for a plate resting low, and a print keeps a zone far from the plate's mean; a hand slapped across the strings plays, and a flat hand lifted isn't taken for no plate on; the harp's filter corner and keytrack act on the strings already sounding; the vibrato and pitch envelope reach the sample voices; 102: the harp volume knob is harp drums' level, half way as before; 112: the old filesystem's presets.bin, from firmware 72 to 76, no longer moved into the preset store, and LittleFS gone with it, 24 kB of fast code RAM and 29 kB of flash back (103 to 111 are on their own branches); 113: your own drum kit, drum kit 13, up to thirteen one-shots of the player's sent from minicontrol over SysEx (F0 7D 6B) into the flash between the firmware and the presets, 256 kB at most, checked at boot and played from there, the studio kit in its place while none is sent (include/user_kit.h); 114: piano glide, harp plate 12, guarded as the piano plate with a strum along its strip let through, and with harp ribbon its keys landing on their notes, in tune, and its strip sliding; 115: control command 11, the minichord restarted into the Teensy's update mode for minicontrol's firmware updater; 116: the kalimba's C#3 without the E-flat4 tine that rang in it, its E-flat4 and the marimba's C3 and G3 looped where they have settled; 120: the joystick harp, harp plate 11 (firmware 101 on its own branch, from 90 and 91's joystick plate): a thumbstick, its click and A and B read through the touch contacts, 396-415, the stick's rest and ends as the real plate reads them, and a strip of twelve places from six pads, harp drums on it too; a drum note struck again sends its note-off first over MIDI, and two strikes of one note within 2 ms go out as one (117 to 119 are on their own branches); 121: the bends (firmware 102 on its own branch), pitch drop, voltage starve, bitcrush, clock bend and stutter on the whole mix, 430-445, spring back and stutter refresh, and control change 75-79 into them (112-116 on 102's branch, now the joystick harp's out); and the bent board, harp plate 5 (firmware 111 on its own branch as plate 21), a harp of thirteen places on six of its lines and touch areas on the other six, the bend rail's five points, the palm pad and the thumb ribbon, each moving a setting of its own, by default the bends, 472-485, and bent board options, 486, its areas played together: catch with the thumb, the harp strikes the held bends, the second knob, rolls, the plug, the palm hold and the chain; 122: a pop leaves the harp plate as it is, the plate fitted rather than one pushed before a swap or before plate detect found it; 125: upside down leaves the plates drawn with their notes as they are drawn, so each key or zone plays the note it shows: the piano plate and piano glide (2 and 12), the chord plates, zipper 24 and the fretless wrap read the right way up, and the bent board's and the joystick plate's harps (5 and 11) unturned, their touch areas and stick still turned; the chord plates' numbers, 6 the tesseract, 7 the torus and 14 the Celtic knot, playing as twelve zones without the strip guard (123 and 124 are on their own branches); 132: the joystick harp against its collar, its stick's ends and centre as the real one reads them and its centre found again each time it is let go, with no plate swap from a click while it is held; the modifier with A, B and the click, joystick mode's 2 latch and 4 freeze; the chord walk, joystick mode's 8 colour, 16 lean, 32 latched and 64 walking bass (include/chord_walk.h); the arcade wheel as its stick, joystick mode's 128, its ring the stick and its hub A and B, playing no notes; and the chord ensemble going on when its depth is set again or swept rather than starting its sweep over; and the DAC's soft mute line driven as an output, held low until setup's end, rather than its pull resistor switched (123, 128 and 131 were these on their own branches; 124, 126, 127, 129 and 130 are on theirs); 133: a progression sent in over SysEx (F0 7D 70) goes into chord memory as if it had been recorded, and chord memory can be read back, Pekka Hakala's progression upload (keyandcableco/minichord#1, include/progression.h))
+int version_ID=134; //to be read 00.03, stored at adress 7 in memory (18: 24-EDO, the quarter-tone modifier; 19: knob layer; 20: formants; 21: push and pop; 22: palm mute, harp midi notes ring; 23: harp pluck on lift; 24: usb audio, 244; 25: harp plate, touch thresholds, harp ribbon; 26: knobs and double tap reach 236 on; 27: hover, 249-251; 28: touch velocity and pressure, 252-253; 29: MIDI in plays, 8; 30: plucked string model, 217-219; 31: the parameter array grows to 512, page 1 from 256; 32: the looper, 256; 33: string spread and chord ensemble, 257-259; 34: the vocoder, 260-262; 35: strum velocity, 263; 36: sampled instruments, 264-265; 37: the double tap works a looper on the computer, 256 action 7; 38: generator scales, 267-269; 39: a push can replace the one held, and loading another bank drops it; 40: a knob holds its sweep within the setting's range; 41: each chord note's own voice, 270-273; 42: rhythm styles, 274-280; 43: MIDI clock out, 266; 44: tap tempo counts, 281; 45: rhythm mode from MIDI (command 8, CC 102 and 103) and MIDI chords, 282; 46: the looper in time, 283-286; 47: chord memory, 287; 48: looper length, 288; 49: koto press, 289; 50: the preset's name, 290-301; 51: hammer-on, 302; 52: the phone follower, 303-313; 53: rhythm variation B, fills, breaks, intro and ending, 314-319; 54: fingered glide, 320; 55: double tap hold, 321; 56: revert and panic, 322-323; 57: the held chord pressed again, 324; 58: alternate hover, 325-326; 59: the DJ box and the harp that plays the song, 327-333, voice source 5; 60: drums, 334-343; 61: the tabla recorded, preset storage 1 MB to 512 kB; 62: the dayan tuned to the key; 63: the step scale, 344-346, and the custom scale read by name in 19, 24 and 31; 64: koto press in steps and its snap, 347-348, modifier step, 349, ribbon step snap, 350; 65: melodic direction and the down forms, 351-355, the maqams, scalar harp modes 14 and 15, 356-357; 66: purity, 358; 67: your own temperament, 359-370, from MIDI Tuning Standard messages too, and MTS output, 371; 68: the drone, 372-375; 69: hammer-on time, 376, tabla laya, 377, drum and drone reverb, 378-379, speed ramp, 380, the looper keeps harp drums, sampled chord voices glide, the dayan on the drone's Sa; 70: preset storage 512 kB to 128 kB, which held only two presets; 71: back to 512 kB; 72: the twelve presets in one file, presets.bin, preset storage 256 kB; 73: four more sampled instruments, voice source 6-9: vibraphone, bass, sitar, electric piano; 74: the tanpura's jawari, 381; 75: upside down for a left-handed player, 384; 76: the locks, 385; 77: the presets in raw flash, the top 32 kB, and the samples as mu-law; 78: the reed piano, voice source 10, its bark and tremolo, 386-387; 79: kalimba, marimba and the tonewheel organ, voice source 11-13, the organ's drawbars and percussion, 388-389; 80: upright bass and accordion, voice source 14-15; 81: brothers, 390; 84: brothers under every standard chord (82 is the TRS MIDI out, on its own branch; 83 went unused); 85: the cliqhop kit, drum kit 12, and its grooves, 44-47; 86: the time signature, 393; 87: brothers again, 394; 88: brothers strikes the block with retrigger chords on; 89: chords follow the harp's touch, 395; 92: usb audio 2 at full speed, its recording at 44.1 or 48 kHz (90 and 91 are on their own branches); 93: the plates numbered from the released ones, 1 the Keymaster, 2 the piano plate and its neighbour guard, 416, 3 twin rows and 4 framed strings, each with its touch calibration, and harp touch scale, 418; zipper 24, the arcade wheel and the fretless wrap move to 8-10; 95: the strip guard, 417, on the stock strip and framed strings, on by default, and the plates' own touch thresholds (241 and 242 at 0); 94 was the strip guard's first form, off by default, on the bench only; 96: hover per plate, and its charge fit checked; 97: a default lock a newer firmware brings is locked at its default on an instrument that already has its locks, as 416-418 now are on one upgraded from 76-96; 98: plate detect, 422, the plate fitted known by how its zones read at rest, learned on each instrument and shown on the LED, and a plate swapped with the power on waited out and recalibrated; 99: the arcade wheel's bearing from the centre of its readings, corrected, quiet while A or B is pressed, and the neighbour guard on it; zipper 24's wrap island read by a margin, and where that can't tell the ends apart, by the end a touch is at or last left; hover measured on both; 100: a chord change strikes once, a press under a sounding line no longer asking for the chord again, and a slash waits 250 ms; 101: the drum pads, harp plate 13, read as 28 places, twelve pads and the sixteen seams between them, each seam a sound of its own with harp drums, drum seams, 419; drum press, 426, a struck pad pressed chokes a cymbal or bends a skin, the bayan's meend, and pads mute the groove, 427, a resting finger holds its voice out of the groove, both on any plate with harp drums; melodic pads, 446, the 28 places as 28 notes, a key pressed into damped; drum groove 48, kendang; plate detect's window widens for a plate resting low, and a print keeps a zone far from the plate's mean; a hand slapped across the strings plays, and a flat hand lifted isn't taken for no plate on; the harp's filter corner and keytrack act on the strings already sounding; the vibrato and pitch envelope reach the sample voices; 102: the harp volume knob is harp drums' level, half way as before; 112: the old filesystem's presets.bin, from firmware 72 to 76, no longer moved into the preset store, and LittleFS gone with it, 24 kB of fast code RAM and 29 kB of flash back (103 to 111 are on their own branches); 113: your own drum kit, drum kit 13, up to thirteen one-shots of the player's sent from minicontrol over SysEx (F0 7D 6B) into the flash between the firmware and the presets, 256 kB at most, checked at boot and played from there, the studio kit in its place while none is sent (include/user_kit.h); 114: piano glide, harp plate 12, guarded as the piano plate with a strum along its strip let through, and with harp ribbon its keys landing on their notes, in tune, and its strip sliding; 115: control command 11, the minichord restarted into the Teensy's update mode for minicontrol's firmware updater; 116: the kalimba's C#3 without the E-flat4 tine that rang in it, its E-flat4 and the marimba's C3 and G3 looped where they have settled; 120: the joystick harp, harp plate 11 (firmware 101 on its own branch, from 90 and 91's joystick plate): a thumbstick, its click and A and B read through the touch contacts, 396-415, the stick's rest and ends as the real plate reads them, and a strip of twelve places from six pads, harp drums on it too; a drum note struck again sends its note-off first over MIDI, and two strikes of one note within 2 ms go out as one (117 to 119 are on their own branches); 121: the bends (firmware 102 on its own branch), pitch drop, voltage starve, bitcrush, clock bend and stutter on the whole mix, 430-445, spring back and stutter refresh, and control change 75-79 into them (112-116 on 102's branch, now the joystick harp's out); and the bent board, harp plate 5 (firmware 111 on its own branch as plate 21), a harp of thirteen places on six of its lines and touch areas on the other six, the bend rail's five points, the palm pad and the thumb ribbon, each moving a setting of its own, by default the bends, 472-485, and bent board options, 486, its areas played together: catch with the thumb, the harp strikes the held bends, the second knob, rolls, the plug, the palm hold and the chain; 122: a pop leaves the harp plate as it is, the plate fitted rather than one pushed before a swap or before plate detect found it; 125: upside down leaves the plates drawn with their notes as they are drawn, so each key or zone plays the note it shows: the piano plate and piano glide (2 and 12), the chord plates, zipper 24 and the fretless wrap read the right way up, and the bent board's and the joystick plate's harps (5 and 11) unturned, their touch areas and stick still turned; the chord plates' numbers, 6 the tesseract, 7 the torus and 14 the Celtic knot, playing as twelve zones without the strip guard (123 and 124 are on their own branches); 132: the joystick harp against its collar, its stick's ends and centre as the real one reads them and its centre found again each time it is let go, with no plate swap from a click while it is held; the modifier with A, B and the click, joystick mode's 2 latch and 4 freeze; the chord walk, joystick mode's 8 colour, 16 lean, 32 latched and 64 walking bass (include/chord_walk.h); the arcade wheel as its stick, joystick mode's 128, its ring the stick and its hub A and B, playing no notes; and the chord ensemble going on when its depth is set again or swept rather than starting its sweep over; and the DAC's soft mute line driven as an output, held low until setup's end, rather than its pull resistor switched (123, 128 and 131 were these on their own branches; 124, 126, 127, 129 and 130 are on theirs); 133: a progression sent in over SysEx (F0 7D 70) goes into chord memory as if it had been recorded, and chord memory can be read back, Pekka Hakala's progression upload (keyandcableco/minichord#1, include/progression.h); 134: keep that, looper action 8 and double tap value 8: while the looper is empty its buffer is a ring of what was just played, and keep that makes a loop of the latest stretch, from after the last silence; keep that silence, after and pickup, 487-489)
 //>>BUTTON ARRAYS<<
 debouncer harp_array[12];
 const uint16_t harp_debounce_us = 4000;   // the harp pads' settle, shorter than the buttons' (see setup)
@@ -1275,10 +1275,12 @@ void looper_action(int16_t action);
 void looper_voice_taken(bool harp, uint8_t v);
 void looper_update();
 void looper_capture(uint8_t kind, uint8_t voice, float freq, float firmness, uint8_t midi_note, uint8_t midi_velocity);
+void looper_capture_from(bool rhythm, uint8_t kind, uint8_t voice, float freq, float firmness, uint8_t midi_note, uint8_t midi_velocity);
 enum { LOOP_START, LOOP_RELEASE, LOOP_RETUNE, LOOP_DRUM };
 enum { LOOPER_EMPTY, LOOPER_RECORDING, LOOPER_PLAYING, LOOPER_STOPPED, LOOPER_COUNTIN };
 volatile uint8_t looper_state = LOOPER_EMPTY;   // see LOOPER
 volatile bool looper_overdub = false;
+volatile bool chord_capture_rhythm = false;   // the rhythm is moving a chord voice: its retune is the rhythm's (keep that)
 bool looper_double_tap_owned = false;   // the double tap took the looper's latest step, so a running loop keeps it (see LOOPER)
 volatile uint32_t rythm_beat_ms = 0;   // when the rhythm's latest beat began (its even steps), for the looper
 volatile uint32_t rythm_beat_count = 0;   // beats the rhythm has begun, and whether the latest began a bar (the looper's click)
@@ -1291,6 +1293,10 @@ uint8_t looper_click_level = 50;
 uint8_t looper_length = 0;       // bars a recording runs before it closes by itself; 0 as long as it is played (288)
 uint32_t looper_click_flash_ms = 0;   // the latest tick, for the count-in's LED
 uint8_t loop_phrase_bars = 0;    // the recording's phrase in bars, from looper length; an early step shortens it
+// Keep that (487-489), see LOOPER
+uint32_t keep_silence_ms = 3000;  // the silence before what's kept (487, in seconds)
+uint8_t keep_after = 0;           // the double tap on a kept loop: 0 lets it go, 1 stops it first, 2 the usual steps (488)
+bool keep_pickup = true;          // with the rhythm, a first note up to a beat ahead of a bar line is a pickup (489)
 // Chord memory (287), see CHORD MEMORY
 enum { CHORD_MEMORY_EMPTY, CHORD_MEMORY_RECORDING, CHORD_MEMORY_PLAYING, CHORD_MEMORY_STOPPED };
 volatile uint8_t chord_memory_state = CHORD_MEMORY_EMPTY;
@@ -3244,7 +3250,10 @@ void acc_play(uint8_t i, int16_t note, float firmness) {
   if(chord_started_notes[i]!=0){
     queue_midi(false, chord_started_notes[i],chord_release_velocity,mpe_chord_channel(i), chord_port);
     chord_started_notes[i]=0;}
+  bool was_rhythm = chord_capture_rhythm;
+  chord_capture_rhythm = true;
   set_chord_voice_frequency(i, note);
+  chord_capture_rhythm = was_rhythm;
   chord_vibrato_envelope_array[i]->noteOn();
   chord_vibrato_dc_envelope_array[i]->noteOn();
   chord_envelope_array[i]->noteOn();
@@ -3256,7 +3265,7 @@ void acc_play(uint8_t i, int16_t note, float firmness) {
   chord_started_notes[i] = chord_midi_note(note);
   mts_tune(chord_started_notes[i], mpe_offset_semitones(note), chord_port);
   queue_midi(true, chord_started_notes[i], velocity, mpe_chord_channel(i), chord_port);
-  looper_capture(LOOP_START, 12 + i, chord_voice_note_freq[i], firmness, chord_started_notes[i], velocity);
+  looper_capture_from(true, LOOP_START, 12 + i, chord_voice_note_freq[i], firmness, chord_started_notes[i], velocity);
 }
 
 // A note of the rhythm let go, from its timer's interrupt or the loop. As in stop_chord_notes(): the
@@ -3271,7 +3280,7 @@ void acc_release(uint8_t i) {
     chord_envelope_array[i]->noteOff();
     chord_envelope_filter_array[i]->noteOff();
     chord_voice_released[i] = true;
-    looper_capture(LOOP_RELEASE, 12 + i, 0, 0, 0, 0);
+    looper_capture_from(true, LOOP_RELEASE, 12 + i, 0, 0, 0, 0);
   }
   interrupts();
   // See stop_chord_notes().
@@ -3460,7 +3469,7 @@ void set_chord_voice_frequency(uint8_t i, int16_t current_note) {
     chord_started_notes[i]=chord_midi_note(current_note);
   }
   if (chord_envelope_array[i]->isActive() && !chord_voice_released[i]) {   // a chord change under a held chord
-    looper_capture(LOOP_RETUNE, 12 + i, chord_voice_note_freq[i], 1, chord_started_notes[i], chord_attack_velocity);
+    looper_capture_from(chord_capture_rhythm, LOOP_RETUNE, 12 + i, chord_voice_note_freq[i], 1, chord_started_notes[i], chord_attack_velocity);
   }
 }
 // setting the harp
@@ -4002,8 +4011,8 @@ void midi_in_settle() {
 //
 // It is driven through setting 256, which is never saved as anything but 0: writing it does one
 // thing (looper_action: 1 record, 2 play, 3 stop, 4 clear, 5 overdub on or off, 6 the next step,
-// 7 the next step sent to a computer's looper instead), so minicontrol's looper buttons write it,
-// and control changes 85-90 do the same on any channel.
+// 7 the next step sent to a computer's looper instead, 8 keep that), so minicontrol's looper
+// buttons write it, and control changes 85-90 do the same on any channel.
 // Assigned to the double tap, each double tap takes the next step (looper_step): record, play,
 // stop, then record a new loop. A loop closes where the second tap landed, not where the gesture
 // was recognised, a moment later. In rhythm mode, or with midi clock coming in, a loop starts on
@@ -4032,6 +4041,13 @@ void midi_in_settle() {
 // loop closes, when its length is known (one reaching for the downbeat at the end starts the
 // loop), an overdub's as they come. A pass plays as it was played; the next one plays it in time. Voices still sounding when a loop closes are let go at its
 // end, so none hangs across the join, and a chord ringing when recording starts begins the loop.
+//
+// Keep that (8). While the looper is empty its buffer is a ring of what was just played (the same
+// captures, keep_ring_add), and keep that makes a loop of the latest stretch, as if it had been
+// recorded: from the first note after the last silence of keep that silence (487, nothing sounding,
+// the rhythm included) to where it was asked for, at most 30 s; with the rhythm, whole bars to the
+// bar line after, a first note up to a beat early a pickup (489). Double tap value 8 keeps that on
+// an empty looper and lets the loop go after (488). See KEEP THAT below.
 //
 // A looper on the computer (the Lab's looper page) is worked the same way from here: double tap
 // value 7 (with double tap control 256) sends each double tap out as control change 90, the next
@@ -4101,8 +4117,55 @@ static int32_t looper_grid_snap(int32_t t) {
   return lroundf(lroundf(t / unit) * unit);
 }
 
+// KEEP THAT: while the looper is empty its buffer is a ring of what was last played, so a stretch
+// played before anyone thought to record can be kept (looper_keep). In the ring an event's t is
+// millis() itself and its cycle says whose it was, 0 the hands' (and chord memory's), 1 the
+// rhythm's. The ring stops 16 short of the buffer: the let-gos closing a kept loop need the room.
+const uint16_t keep_ring_max = loop_event_max - 16;
+volatile uint16_t keep_ring_next = 0;     // where the next event goes
+volatile uint16_t keep_ring_count = 0;    // events in it, up to keep_ring_max
+volatile uint16_t keep_ring_open = 0;     // a bit a voice: started and not let go, as the ring heard it
+volatile bool keep_ring_frozen = false;   // a keep is making its loop: the ring takes nothing
+volatile bool keep_pending = false;       // a keep waiting for the rhythm's bar line, keep_pending_ms
+volatile uint32_t keep_pending_ms = 0;
+
+// From the main loop or a timer's interrupt. A let-go of a voice the ring never heard start is left
+// out (damp_string, palm mute and panic let go of every string), and so is a harp string's retune
+// (hammer_to) with no pluck before it, as recording leaves them out. A chord voice's retune is kept:
+// a chord changed under held buttons arrives only as retunes of the voices already sounding.
+static void keep_ring_add(bool rhythm, uint8_t kind, uint8_t voice, float freq, float firmness, uint8_t midi_note, uint8_t midi_velocity) {
+  uint32_t primask;
+  __asm__ volatile("mrs %0, primask" : "=r"(primask));
+  __disable_irq();
+  if (!keep_ring_frozen) {
+    uint16_t bit = kind == LOOP_DRUM ? 0 : (uint16_t)(1u << voice);
+    bool keep = true;
+    if (kind == LOOP_START) keep_ring_open = keep_ring_open | bit;
+    else if (kind == LOOP_RELEASE) {
+      if (keep_ring_open & bit) keep_ring_open = keep_ring_open & ~bit;
+      else keep = false;
+    } else if (kind == LOOP_RETUNE && !(keep_ring_open & bit)) {
+      if (voice < 12) keep = false;
+      else keep_ring_open = keep_ring_open | bit;
+    }
+    if (keep) {
+      uint16_t at = keep_ring_next;
+      loop_events[at] = loop_event{millis(), (uint16_t)rhythm, kind, voice, midi_note, midi_velocity, freq, firmness};
+      keep_ring_next = at + 1 == keep_ring_max ? 0 : at + 1;
+      if (keep_ring_count < keep_ring_max) keep_ring_count = keep_ring_count + 1;
+    }
+  }
+  if (!primask) __enable_irq();
+}
+
 void looper_capture(uint8_t kind, uint8_t voice, float freq, float firmness, uint8_t midi_note, uint8_t midi_velocity) {
+  looper_capture_from(false, kind, voice, freq, firmness, midi_note, midi_velocity);
+}
+
+// rhythm: the rhythm's own note (acc_play, acc_release), for Keep that's choice of what to keep
+void looper_capture_from(bool rhythm, uint8_t kind, uint8_t voice, float freq, float firmness, uint8_t midi_note, uint8_t midi_velocity) {
   uint8_t state = looper_state;
+  if (state == LOOPER_EMPTY) { keep_ring_add(rhythm, kind, voice, freq, firmness, midi_note, midi_velocity); return; }
   // the last 100 ms of a count-in: a note reaching for the downbeat starts the loop
   if (state == LOOPER_COUNTIN && (int32_t)(millis() - loop_start_ms) > -100) state = LOOPER_RECORDING;
   if (state != LOOPER_RECORDING && !(state == LOOPER_PLAYING && looper_overdub)) return;
@@ -4304,7 +4367,14 @@ FLASHMEM void looper_stop() {
 FLASHMEM void looper_clear() {
   if (looper_state == LOOPER_RECORDING || looper_state == LOOPER_COUNTIN) looper_state = LOOPER_STOPPED;
   looper_stop();
+  noInterrupts();
   loop_event_count = 0;
+  keep_ring_next = 0;                                  // empty again: Keep that's ring starts over
+  keep_ring_count = 0;
+  keep_ring_open = 0;
+  keep_ring_frozen = false;
+  keep_pending = false;
+  interrupts();
   loop_length_ms = 0;
   loop_phrase_bars = 0;
   looper_state = LOOPER_EMPTY;
@@ -4383,6 +4453,234 @@ FLASHMEM void looper_play() {
   looper_state = LOOPER_PLAYING;
 }
 
+// KEEP THAT (looper action 8): the stretch last played, out of the ring, made into a loop and played.
+// The stretch ends where keep that was asked for (the double tap's second tap), so a pause before it
+// is the loop's rest, at most keep_silence_ms past the hands' last event and never before it (a hand
+// still holding a voice holds it to the tap); it starts with the hands' first event after the last
+// silence (nothing sounding, the rhythm included) of keep_silence_ms, at most keep_limit_ms before
+// its end. On the rhythm's beat its end goes on to the next bar line (waiting for it if it's still to
+// come) and its length is whole bars, rounded up; off it there was no beat to play to, so nothing is
+// rounded or quantized.
+const uint32_t keep_limit_ms = 30000;
+
+// The ring rotated so its oldest event is first, and put in time order (stable, so a let-go and a
+// start on the same millisecond keep theirs). With interrupts off, or the ring frozen: a timer's
+// capture would land mid-sort.
+FLASHMEM static void keep_ring_reverse(uint16_t from, uint16_t to) {   // [from, to)
+  while (from + 1 < to) { loop_event e = loop_events[from]; loop_events[from++] = loop_events[--to]; loop_events[to] = e; }
+}
+FLASHMEM static void keep_ring_order() {
+  uint16_t n = keep_ring_count;
+  if (n == keep_ring_max && keep_ring_next != 0) {     // rotated in place: three reversals
+    keep_ring_reverse(0, keep_ring_next);
+    keep_ring_reverse(keep_ring_next, keep_ring_max);
+    keep_ring_reverse(0, keep_ring_max);
+  }
+  for (uint16_t i = 1; i < n; i++) {                   // nearly in order already: the timers land late by ms
+    loop_event e = loop_events[i];
+    uint16_t j = i;
+    while (j > 0 && (int32_t)(loop_events[j - 1].t - e.t) > 0) { loop_events[j] = loop_events[j - 1]; j--; }
+    loop_events[j] = e;
+  }
+  keep_ring_next = n == keep_ring_max ? 0 : n;
+}
+
+// The ring's last event and whether a hand still holds a voice at its end (ordered first, in the
+// same stretch with interrupts off). Every event counts, the rhythm's too: in rhythm mode a chord
+// pressed is played by the rhythm, so the rhythm's notes are the only sign of it.
+FLASHMEM static bool keep_hands_end(uint32_t &last, bool &held) {
+  bool open[16] = {false}, hand[16] = {false}, any = false;
+  uint16_t n = keep_ring_count;
+  for (uint16_t i = 0; i < n; i++) {
+    const loop_event &e = loop_events[i];
+    bool by_hand = e.cycle == 0;
+    last = e.t; any = true;
+    if (e.kind == LOOP_DRUM) continue;
+    if (e.kind == LOOP_RELEASE) open[e.voice] = false;
+    else { open[e.voice] = true; hand[e.voice] = by_hand; }
+  }
+  held = false;
+  for (uint8_t v = 0; v < 16; v++) if (open[v] && hand[v]) held = true;
+  return any;
+}
+
+FLASHMEM static void keep_refused(const char *why) {
+  Serial.printf("keep that: nothing kept (%s)\n", why);
+}
+
+// Makes the loop of the stretch ending at end (ms), which has come
+FLASHMEM static void looper_keep_finish(uint32_t end) {
+  keep_pending = false;
+  if (looper_state != LOOPER_EMPTY) return;            // recorded or cleared meanwhile
+  noInterrupts();
+  keep_ring_frozen = true;                             // from here the buffer is the loop's
+  interrupts();
+  keep_ring_order();
+  uint16_t n = keep_ring_count;
+  // The start: the first event after the last silence of keep_silence_ms (or the ring's first),
+  // within the limit. Silence is nothing sounding, the rhythm included: it plays on while the hands
+  // rest, and its chord changes can be bars apart.
+  int32_t span = keep_limit_ms;
+  bool on_beat = looper_on_beat();
+  float bar = on_beat ? looper_bar_ms() : 0;
+  uint32_t first = 0;                                  // the first event in what's kept
+  bool has_first = false;
+  {
+    uint8_t sounding = 0;
+    bool open[16] = {false};
+    uint32_t quiet_since = 0, start = 0;
+    bool quiet_known = false, found = false, waiting = true;   // for what comes after a silence
+    for (uint16_t i = 0; i < n; i++) {
+      const loop_event &e = loop_events[i];
+      if ((int32_t)(e.t - end) >= 0) break;
+      if (sounding == 0 && quiet_known && e.t - quiet_since >= keep_silence_ms) waiting = true;
+      if (waiting) { start = e.t; found = true; waiting = false; }
+      if (e.kind != LOOP_DRUM) {
+        bool was = open[e.voice];
+        open[e.voice] = e.kind != LOOP_RELEASE;
+        if (was && !open[e.voice]) sounding--;
+        if (!was && open[e.voice]) sounding++;
+      }
+      if (sounding == 0) { quiet_since = e.t; quiet_known = true; }
+    }
+    if (found && (int32_t)(end - start) < span) { span = end - start; first = start; has_first = true; }
+  }
+  // On the beat, whole bars back from the bar line, rounded up so the start is in. A first note a
+  // little ahead of its bar line (a sixteenth of a bar) goes to it, the harp's notes there to the
+  // loop's top; with keep_pickup one up to a beat ahead is a pickup: the loop starts at that bar
+  // line and the harp's notes ahead of it go to the loop's end, just before the bar line they led to.
+  // A chord sounding at the bar line starts the loop there either way.
+  int32_t bars = 0;
+  float lead = !on_beat ? 0 : keep_pickup ? looper_beat_ms() : bar * 0.0625f;
+  if (on_beat) {
+    bars = max(1L, (long)ceilf((span - lead) / bar));
+    while (bars > 1 && bars * bar > keep_limit_ms) bars--;
+    span = (int32_t)lroundf(bars * bar);
+  }
+  if (span < 50) {
+    noInterrupts();
+    keep_ring_frozen = false;
+    interrupts();
+    keep_refused("too short");
+    return;
+  }
+  uint32_t start = end - span;
+  // Each voice as it stands at the start: a chord voice sounding there begins the loop at its latest
+  // frequency; a harp string ringing there is left out, as a recording leaves it out (starting it
+  // again would pluck it afresh). Its first event in the stretch can't be a let-go or retune of it.
+  bool open[16] = {false};
+  loop_event at_start[16];
+  loop_event pickups[32];                              // the harp's notes in the lead-in, before the start
+  uint8_t pickup_count = 0;
+  bool pickup_open[12] = {false};
+  uint16_t i = 0;
+  for (; i < n && (int32_t)(loop_events[i].t - start) < 0; i++) {
+    const loop_event &e = loop_events[i];
+    if (lead > 0 && has_first && e.cycle == 0 && (int32_t)(e.t - first) >= 0 && (float)(int32_t)(start - e.t) <= lead
+        && (e.kind == LOOP_DRUM || e.voice < 12) && pickup_count < 32) {
+      bool keep = e.kind == LOOP_DRUM || e.kind == LOOP_START || pickup_open[e.voice];
+      if (e.kind != LOOP_DRUM) pickup_open[e.voice] = e.kind != LOOP_RELEASE;
+      if (keep) pickups[pickup_count++] = e;
+    }
+    if (e.kind == LOOP_DRUM) continue;
+    if (e.kind == LOOP_RELEASE) { open[e.voice] = false; continue; }
+    if (e.kind == LOOP_START || !open[e.voice]) at_start[e.voice] = e;
+    else { at_start[e.voice].freq = e.freq; at_start[e.voice].midi_note = e.midi_note; }
+    open[e.voice] = true;
+  }
+  uint16_t w = 0;                                      // each start written here replaces an event before the start
+  for (uint8_t v = 0; v < 16; v++) {
+    if (!open[v]) continue;
+    if (v < 12) { open[v] = false; continue; }
+    loop_event e = at_start[v];
+    e.t = 0; e.cycle = 0; e.kind = LOOP_START;
+    loop_events[w++] = e;
+  }
+  if (!keep_pickup) for (uint8_t v = 0; v < 12; v++) open[v] = open[v] || pickup_open[v];   // at the top: its let-go comes later
+  for (; i < n; i++) {
+    loop_event e = loop_events[i];
+    int32_t t = (int32_t)(e.t - start);
+    if (t >= span) break;
+    if (e.kind == LOOP_START) open[e.voice] = true;
+    else if (e.kind == LOOP_RETUNE && !open[e.voice]) {
+      if (e.voice < 12) continue;
+      e.kind = LOOP_START;                             // a chord first heard as a retune starts there
+      open[e.voice] = true;
+    } else if (e.kind == LOOP_RELEASE) {
+      if (!open[e.voice]) continue;
+      open[e.voice] = false;
+    }
+    e.t = t; e.cycle = 0;
+    loop_events[w++] = e;
+  }
+  if (pickup_count) {                                  // the lead-in, at the loop's end or its top, in time order with the rest
+    for (uint8_t k = 0; k < pickup_count && w < keep_ring_max; k++) {   // (the room past the ring is the closing let-gos')
+      loop_event e = pickups[k];
+      e.t = keep_pickup ? span + (int32_t)(e.t - start) : 0; e.cycle = 0;
+      uint16_t j = w++;
+      while (j > 0 && loop_events[j - 1].t > e.t) { loop_events[j] = loop_events[j - 1]; j--; }
+      loop_events[j] = e;
+    }
+    if (keep_pickup) for (uint8_t v = 0; v < 12; v++) if (pickup_open[v]) open[v] = true;   // let go at the loop's end
+  }
+  noInterrupts();
+  loop_event_count = w;
+  for (uint8_t v = 0; v < 16; v++) { loop_open[v] = open[v]; loop_voice[v] = -1; loop_quantize_shift[v] = 0; }
+  interrupts();
+  loop_close_open(span - 1, 0);
+  loop_length_ms = span;
+  loop_phrase_bars = 0;
+  if (on_beat && looper_quantize) loop_quantize_pass(span);
+  Serial.printf("keep that: %ld ms kept, %u events, ending %lu ms ago", (long)span, (unsigned)loop_event_count, (unsigned long)(millis() - end));
+  if (on_beat) Serial.printf(", %ld bars of %.1f ms, %u lead-in events", (long)bars, bar, (unsigned)pickup_count);
+  Serial.printf("\n");
+  // Playing from its top: on the beat at its bar line, its first notes caught up if that was moments
+  // ago (the double tap is known only as its second tap lifts), or the next bar line if it's well
+  // past, so it keeps the rhythm's bars and nothing missed plays in a rush; off the beat now. Pass 0
+  // is the one played, so pass 1 starts at the top.
+  const int32_t catch_up_ms = 150;
+  uint32_t now = millis(), top = now;
+  if (on_beat) {
+    top = end;
+    if ((int32_t)(now - top) > catch_up_ms) top += (uint32_t)lroundf(ceilf((int32_t)(now - top - catch_up_ms) / bar) * bar);
+  }
+  noInterrupts();
+  loop_start_ms = top - span;
+  loop_cycle = 0;
+  loop_played_to = span;
+  looper_state = LOOPER_PLAYING;
+  interrupts();
+}
+
+// Keep that, asked for at (ms): true if a loop was made, or is waiting for its bar line
+FLASHMEM bool looper_keep(uint32_t at) {
+  if (looper_state != LOOPER_EMPTY) { keep_refused("the looper holds a loop"); return false; }
+  if (keep_pending) return true;
+  uint32_t now = millis(), last = 0;
+  bool held = false;
+  noInterrupts();
+  keep_ring_order();
+  bool any = keep_hands_end(last, held);
+  interrupts();
+  if (!any) { keep_refused("nothing played"); return false; }
+  uint32_t end = last + 1;                             // just after the last let-go, so it's in
+  if ((int32_t)(at - end) > 0) end = held ? at : (uint32_t)(end + min((uint32_t)(at - end), keep_silence_ms));   // the pause before the tap, the loop's rest
+  if (looper_on_beat()) {                              // on to the bar line, assuming the tempo holds
+    float bar = looper_bar_ms();
+    uint32_t next = acc_bar_ms_after(0);
+    int32_t back = (int32_t)floorf((int32_t)(next - end) / bar);
+    if (back > 0) next -= (uint32_t)lroundf(back * bar);
+    end = next;
+    if ((int32_t)(end - now) > 0) {                    // still to come: the ring plays on till then
+      keep_pending_ms = end;
+      keep_pending = true;
+      return true;
+    }
+  }
+  looper_keep_finish(end);
+  return looper_state != LOOPER_EMPTY;
+}
+
 FLASHMEM void looper_overdub_toggle() {
   if (looper_state != LOOPER_PLAYING) return;
   if (looper_overdub) {
@@ -4406,6 +4704,19 @@ FLASHMEM void looper_step(uint32_t at) {
   }
 }
 
+// The double tap's step with keep that on it (value 8): on an empty looper keep that (with nothing
+// to keep, nothing happens); a count-in or recording takes its usual step; a loop is let go of, back
+// to an empty looper listening for the next keep. keep_after (488): 0 a playing loop is cleared at
+// once, 1 it's stopped first and cleared on the next, 2 the looper's usual steps.
+FLASHMEM void looper_keep_step(uint32_t at) {
+  switch (looper_state) {
+    case LOOPER_EMPTY: looper_keep(at); break;   // nothing to keep: nothing happens
+    case LOOPER_PLAYING: if (keep_after == 0) looper_clear(); else looper_step(at); break;
+    case LOOPER_STOPPED: if (keep_after <= 1) looper_clear(); else looper_step(at); break;
+    default: looper_step(at); break;
+  }
+}
+
 // The next step, for a looper on the computer: control change 90, its value 127 less the tap's
 // delay in 4 ms steps (a tap is at most modifier_tap_max, 250 ms, so it stays 64 or more)
 void looper_send_step(uint32_t delay_ms) {
@@ -4424,6 +4735,7 @@ FLASHMEM void looper_action(int16_t action) {
     case 5: looper_overdub_toggle(); break;
     case 6: looper_step(millis()); break;
     case 7: looper_send_step(0); break;
+    case 8: looper_keep(millis()); break;
   }
 }
 
@@ -4465,6 +4777,7 @@ FLASHMEM static void looper_click_update() {
 // Called from loop(): plays what has fallen due
 void looper_update() {
   looper_click_update();
+  if (keep_pending && (int32_t)(millis() - keep_pending_ms) >= 0) looper_keep_finish(keep_pending_ms);
   if (looper_state == LOOPER_COUNTIN && (int32_t)(millis() - loop_start_ms) >= 0) looper_begin_recording();
   if (looper_state == LOOPER_RECORDING && loop_phrase_bars) {   // the phrase's bars are up: it closes by itself
     int32_t phrase = (int32_t)(loop_phrase_bars * looper_bar_ms());
@@ -7694,7 +8007,10 @@ FLASHMEM void acc_catch_late() {
     } else if (take && chord_envelope_array[v]->isActive() && !chord_voice_released[v]) {
       int16_t note = acc_note(a.role, a.octave, a.before);
       if (note != a.note) {
+        bool was_rhythm = chord_capture_rhythm;
+        chord_capture_rhythm = true;
         set_chord_voice_frequency(v, note);
+        chord_capture_rhythm = was_rhythm;
         a.note = note;
       }
     }
@@ -8040,6 +8356,7 @@ void load_config(int bank_number) {
     chord_envelope_array[i]->noteOff();
     chord_envelope_filter_array[i]->noteOff();
     chord_voice_released[i] = true;
+    if (looper_state == LOOPER_EMPTY) looper_capture(LOOP_RELEASE, 12 + i, 0, 0, 0, 0);   // keep that's ring hears it stop
   }
   trigger_chord = true; //to be ready to retrigger if needed
 
@@ -11316,6 +11633,7 @@ FLASHMEM void panic() {
     chord_envelope_array[i]->release(current_sysex_parameters[141]);   // its own release, for the next
     chord_voice_released[i] = true;
     AudioInterrupts();
+    if (looper_state == LOOPER_EMPTY) looper_capture(LOOP_RELEASE, 12 + i, 0, 0, 0, 0);   // keep that's ring hears it stop
     if (chord_started_notes[i] != 0) {
       queue_midi(false, chord_started_notes[i], chord_release_velocity, mpe_chord_channel(i), chord_port);
       chord_started_notes[i] = 0;
@@ -11663,6 +11981,7 @@ void toggle_double_tap_target(bool actions = true) {
   for (uint8_t k = 0; k < double_tap_pairs && actions; k++) {
     if (current_sysex_parameters[double_tap_control_adress[k]] != looper_adress) continue;
     if (current_sysex_parameters[double_tap_value_adress[k]] == 7) looper_send_step(millis() - modifier_pressed_ms);
+    else if (current_sysex_parameters[double_tap_value_adress[k]] == 8) { looper_keep_step(modifier_pressed_ms); looper_double_tap_owned = true; }   // keep that, and let go of it
     else { looper_step(modifier_pressed_ms); looper_double_tap_owned = true; }
     break;
   }
