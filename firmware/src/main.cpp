@@ -1275,6 +1275,7 @@ void looper_action(int16_t action);
 void looper_voice_taken(bool harp, uint8_t v);
 void looper_update();
 void looper_capture(uint8_t kind, uint8_t voice, float freq, float firmness, uint8_t midi_note, uint8_t midi_velocity);
+void looper_capture_from(bool rhythm, uint8_t kind, uint8_t voice, float freq, float firmness, uint8_t midi_note, uint8_t midi_velocity);
 enum { LOOP_START, LOOP_RELEASE, LOOP_RETUNE, LOOP_DRUM };
 enum { LOOPER_EMPTY, LOOPER_RECORDING, LOOPER_PLAYING, LOOPER_STOPPED, LOOPER_COUNTIN };
 volatile uint8_t looper_state = LOOPER_EMPTY;   // see LOOPER
@@ -3256,7 +3257,7 @@ void acc_play(uint8_t i, int16_t note, float firmness) {
   chord_started_notes[i] = chord_midi_note(note);
   mts_tune(chord_started_notes[i], mpe_offset_semitones(note), chord_port);
   queue_midi(true, chord_started_notes[i], velocity, mpe_chord_channel(i), chord_port);
-  looper_capture(LOOP_START, 12 + i, chord_voice_note_freq[i], firmness, chord_started_notes[i], velocity);
+  looper_capture_from(true, LOOP_START, 12 + i, chord_voice_note_freq[i], firmness, chord_started_notes[i], velocity);
 }
 
 // A note of the rhythm let go, from its timer's interrupt or the loop. As in stop_chord_notes(): the
@@ -3271,7 +3272,7 @@ void acc_release(uint8_t i) {
     chord_envelope_array[i]->noteOff();
     chord_envelope_filter_array[i]->noteOff();
     chord_voice_released[i] = true;
-    looper_capture(LOOP_RELEASE, 12 + i, 0, 0, 0, 0);
+    looper_capture_from(true, LOOP_RELEASE, 12 + i, 0, 0, 0, 0);
   }
   interrupts();
   // See stop_chord_notes().
@@ -4101,8 +4102,55 @@ static int32_t looper_grid_snap(int32_t t) {
   return lroundf(lroundf(t / unit) * unit);
 }
 
+// KEEP THAT: while the looper is empty its buffer is a ring of what was last played, so a stretch
+// played before anyone thought to record can be kept (looper_keep). In the ring an event's t is
+// millis() itself and its cycle says whose it was, 0 the hands' (and chord memory's), 1 the
+// rhythm's. The ring stops 16 short of the buffer: the let-gos closing a kept loop need the room.
+const uint16_t keep_ring_max = loop_event_max - 16;
+volatile uint16_t keep_ring_next = 0;     // where the next event goes
+volatile uint16_t keep_ring_count = 0;    // events in it, up to keep_ring_max
+volatile uint16_t keep_ring_open = 0;     // a bit a voice: started and not let go, as the ring heard it
+volatile bool keep_ring_frozen = false;   // a keep is making its loop: the ring takes nothing
+volatile bool keep_pending = false;       // a keep waiting for the rhythm's bar line, keep_pending_ms
+volatile uint32_t keep_pending_ms = 0;
+
+// From the main loop or a timer's interrupt. A let-go of a voice the ring never heard start is left
+// out (damp_string, palm mute and panic let go of every string), and so is a harp string's retune
+// (hammer_to) with no pluck before it, as recording leaves them out. A chord voice's retune is kept:
+// a chord changed under held buttons arrives only as retunes of the voices already sounding.
+static void keep_ring_add(bool rhythm, uint8_t kind, uint8_t voice, float freq, float firmness, uint8_t midi_note, uint8_t midi_velocity) {
+  uint32_t primask;
+  __asm__ volatile("mrs %0, primask" : "=r"(primask));
+  __disable_irq();
+  if (!keep_ring_frozen) {
+    uint16_t bit = kind == LOOP_DRUM ? 0 : (uint16_t)(1u << voice);
+    bool keep = true;
+    if (kind == LOOP_START) keep_ring_open = keep_ring_open | bit;
+    else if (kind == LOOP_RELEASE) {
+      if (keep_ring_open & bit) keep_ring_open = keep_ring_open & ~bit;
+      else keep = false;
+    } else if (kind == LOOP_RETUNE && !(keep_ring_open & bit)) {
+      if (voice < 12) keep = false;
+      else keep_ring_open = keep_ring_open | bit;
+    }
+    if (keep) {
+      uint16_t at = keep_ring_next;
+      loop_events[at] = loop_event{millis(), (uint16_t)rhythm, kind, voice, midi_note, midi_velocity, freq, firmness};
+      keep_ring_next = at + 1 == keep_ring_max ? 0 : at + 1;
+      if (keep_ring_count < keep_ring_max) keep_ring_count = keep_ring_count + 1;
+    }
+  }
+  if (!primask) __enable_irq();
+}
+
 void looper_capture(uint8_t kind, uint8_t voice, float freq, float firmness, uint8_t midi_note, uint8_t midi_velocity) {
+  looper_capture_from(false, kind, voice, freq, firmness, midi_note, midi_velocity);
+}
+
+// rhythm: the rhythm's own note (acc_play, acc_release), for Keep that's choice of what to keep
+void looper_capture_from(bool rhythm, uint8_t kind, uint8_t voice, float freq, float firmness, uint8_t midi_note, uint8_t midi_velocity) {
   uint8_t state = looper_state;
+  if (state == LOOPER_EMPTY) { keep_ring_add(rhythm, kind, voice, freq, firmness, midi_note, midi_velocity); return; }
   // the last 100 ms of a count-in: a note reaching for the downbeat starts the loop
   if (state == LOOPER_COUNTIN && (int32_t)(millis() - loop_start_ms) > -100) state = LOOPER_RECORDING;
   if (state != LOOPER_RECORDING && !(state == LOOPER_PLAYING && looper_overdub)) return;
@@ -4304,7 +4352,14 @@ FLASHMEM void looper_stop() {
 FLASHMEM void looper_clear() {
   if (looper_state == LOOPER_RECORDING || looper_state == LOOPER_COUNTIN) looper_state = LOOPER_STOPPED;
   looper_stop();
+  noInterrupts();
   loop_event_count = 0;
+  keep_ring_next = 0;                                  // empty again: Keep that's ring starts over
+  keep_ring_count = 0;
+  keep_ring_open = 0;
+  keep_ring_frozen = false;
+  keep_pending = false;
+  interrupts();
   loop_length_ms = 0;
   loop_phrase_bars = 0;
   looper_state = LOOPER_EMPTY;
@@ -4383,6 +4438,186 @@ FLASHMEM void looper_play() {
   looper_state = LOOPER_PLAYING;
 }
 
+// KEEP THAT (looper action 8): the stretch last played, out of the ring, made into a loop and played.
+// The stretch ends with the hands' last event (now, if a hand still holds a voice) and starts after
+// the last silence of the hands of keep_silence_ms, at most keep_limit_ms before its end. On the
+// rhythm's beat its end goes on to the next bar line (waiting for it if it's still to come) and its
+// length is whole bars; off it there was no beat to play to, so nothing is rounded or quantized.
+const uint32_t keep_silence_ms = 2000;
+const uint32_t keep_limit_ms = 30000;
+
+// The ring rotated so its oldest event is first, and put in time order (stable, so a let-go and a
+// start on the same millisecond keep theirs). With interrupts off, or the ring frozen: a timer's
+// capture would land mid-sort.
+FLASHMEM static void keep_ring_reverse(uint16_t from, uint16_t to) {   // [from, to)
+  while (from + 1 < to) { loop_event e = loop_events[from]; loop_events[from++] = loop_events[--to]; loop_events[to] = e; }
+}
+FLASHMEM static void keep_ring_order() {
+  uint16_t n = keep_ring_count;
+  if (n == keep_ring_max && keep_ring_next != 0) {     // rotated in place: three reversals
+    keep_ring_reverse(0, keep_ring_next);
+    keep_ring_reverse(keep_ring_next, keep_ring_max);
+    keep_ring_reverse(0, keep_ring_max);
+  }
+  for (uint16_t i = 1; i < n; i++) {                   // nearly in order already: the timers land late by ms
+    loop_event e = loop_events[i];
+    uint16_t j = i;
+    while (j > 0 && (int32_t)(loop_events[j - 1].t - e.t) > 0) { loop_events[j] = loop_events[j - 1]; j--; }
+    loop_events[j] = e;
+  }
+  keep_ring_next = n == keep_ring_max ? 0 : n;
+}
+
+// The hands' last event and whether a hand still holds a voice at the ring's end (ordered first, in
+// the same stretch with interrupts off)
+FLASHMEM static bool keep_hands_end(uint32_t &last, bool &held) {
+  bool open[16] = {false}, hand[16] = {false}, any = false;
+  uint16_t n = keep_ring_count;
+  for (uint16_t i = 0; i < n; i++) {
+    const loop_event &e = loop_events[i];
+    bool by_hand = e.cycle == 0;
+    if (by_hand) { last = e.t; any = true; }
+    if (e.kind == LOOP_DRUM) continue;
+    if (e.kind == LOOP_RELEASE) open[e.voice] = false;
+    else { open[e.voice] = true; hand[e.voice] = by_hand; }
+  }
+  held = false;
+  for (uint8_t v = 0; v < 16; v++) if (open[v] && hand[v]) held = true;
+  return any;
+}
+
+FLASHMEM static void keep_refused(const char *why) {
+  Serial.printf("keep that: nothing kept (%s)\n", why);
+}
+
+// Makes the loop of the stretch ending at end (ms), which has come
+FLASHMEM static void looper_keep_finish(uint32_t end) {
+  keep_pending = false;
+  if (looper_state != LOOPER_EMPTY) return;            // recorded or cleared meanwhile
+  noInterrupts();
+  keep_ring_frozen = true;                             // from here the buffer is the loop's
+  interrupts();
+  keep_ring_order();
+  uint16_t n = keep_ring_count;
+  // The start: after the hands' last long silence, within the limit
+  int32_t span = keep_limit_ms;
+  bool on_beat = looper_on_beat();
+  {
+    uint8_t hands_open = 0;
+    bool open[16] = {false}, hand[16] = {false};
+    uint32_t quiet_since = 0, start = 0;
+    bool quiet_known = false, found = false;
+    for (uint16_t i = 0; i < n; i++) {
+      const loop_event &e = loop_events[i];
+      if ((int32_t)(e.t - end) >= 0) break;
+      bool by_hand = e.cycle == 0;
+      if (by_hand && hands_open == 0 && quiet_known && e.t - quiet_since >= keep_silence_ms) { start = e.t; found = true; }
+      if (e.kind != LOOP_DRUM) {
+        bool was = open[e.voice] && hand[e.voice];
+        if (e.kind == LOOP_RELEASE) open[e.voice] = false;
+        else { open[e.voice] = true; hand[e.voice] = by_hand; }
+        bool is = open[e.voice] && hand[e.voice];
+        if (was && !is) hands_open--;
+        if (!was && is) hands_open++;
+      }
+      if (by_hand && hands_open == 0) { quiet_since = e.t; quiet_known = true; }
+    }
+    if (found && (int32_t)(end - start) < span) span = end - start;
+    else if (n && (int32_t)(end - loop_events[0].t) < span) span = end - loop_events[0].t;
+  }
+  if (on_beat) {                                       // whole bars, back from the bar line
+    float bar = looper_bar_ms();
+    int32_t bars = max(1L, lroundf(span / bar));
+    while (bars > 1 && bars * bar > keep_limit_ms) bars--;
+    span = (int32_t)lroundf(bars * bar);
+  }
+  if (span < 50) {
+    noInterrupts();
+    keep_ring_frozen = false;
+    interrupts();
+    keep_refused("too short");
+    return;
+  }
+  uint32_t start = end - span;
+  // Each voice as it stands at the start: a chord voice sounding there begins the loop at its latest
+  // frequency; a harp string ringing there is left out, as a recording leaves it out (starting it
+  // again would pluck it afresh). Its first event in the stretch can't be a let-go or retune of it.
+  bool open[16] = {false};
+  loop_event at_start[16];
+  uint16_t i = 0;
+  for (; i < n && (int32_t)(loop_events[i].t - start) < 0; i++) {
+    const loop_event &e = loop_events[i];
+    if (e.kind == LOOP_DRUM) continue;
+    if (e.kind == LOOP_RELEASE) { open[e.voice] = false; continue; }
+    if (e.kind == LOOP_START || !open[e.voice]) at_start[e.voice] = e;
+    else { at_start[e.voice].freq = e.freq; at_start[e.voice].midi_note = e.midi_note; }
+    open[e.voice] = true;
+  }
+  uint16_t w = 0;                                      // each start written here replaces an event before the start
+  for (uint8_t v = 0; v < 16; v++) {
+    if (!open[v]) continue;
+    if (v < 12) { open[v] = false; continue; }
+    loop_event e = at_start[v];
+    e.t = 0; e.cycle = 0; e.kind = LOOP_START;
+    loop_events[w++] = e;
+  }
+  for (; i < n; i++) {
+    loop_event e = loop_events[i];
+    int32_t t = (int32_t)(e.t - start);
+    if (t >= span) break;
+    if (e.kind == LOOP_START) open[e.voice] = true;
+    else if (e.kind == LOOP_RETUNE && !open[e.voice]) {
+      if (e.voice < 12) continue;
+      e.kind = LOOP_START;                             // a chord first heard as a retune starts there
+      open[e.voice] = true;
+    } else if (e.kind == LOOP_RELEASE) {
+      if (!open[e.voice]) continue;
+      open[e.voice] = false;
+    }
+    e.t = t; e.cycle = 0;
+    loop_events[w++] = e;
+  }
+  noInterrupts();
+  loop_event_count = w;
+  for (uint8_t v = 0; v < 16; v++) { loop_open[v] = open[v]; loop_voice[v] = -1; loop_quantize_shift[v] = 0; }
+  interrupts();
+  loop_close_open(span - 1, 0);
+  loop_length_ms = span;
+  loop_phrase_bars = 0;
+  if (on_beat && looper_quantize) loop_quantize_pass(span);
+  Serial.printf("keep that: %ld ms kept, %u events, ending %lu ms ago%s\n", (long)span, (unsigned)loop_event_count, (unsigned long)(millis() - end), on_beat ? ", in bars" : "");
+  looper_state = LOOPER_STOPPED;
+  looper_play();
+}
+
+// Keep that: true if a loop was made, or is waiting for its bar line
+FLASHMEM bool looper_keep() {
+  if (looper_state != LOOPER_EMPTY) { keep_refused("the looper holds a loop"); return false; }
+  if (keep_pending) return true;
+  uint32_t now = millis(), last = 0;
+  bool held = false;
+  noInterrupts();
+  keep_ring_order();
+  bool any = keep_hands_end(last, held);
+  interrupts();
+  if (!any) { keep_refused("nothing played"); return false; }
+  uint32_t end = held ? now : last + 1;                // just after the last let-go, so it's in
+  if (looper_on_beat()) {                              // on to the bar line, assuming the tempo holds
+    float bar = looper_bar_ms();
+    uint32_t next = acc_bar_ms_after(0);
+    int32_t back = (int32_t)floorf((int32_t)(next - end) / bar);
+    if (back > 0) next -= (uint32_t)lroundf(back * bar);
+    end = next;
+    if ((int32_t)(end - now) > 0) {                    // still to come: the ring plays on till then
+      keep_pending_ms = end;
+      keep_pending = true;
+      return true;
+    }
+  }
+  looper_keep_finish(end);
+  return looper_state != LOOPER_EMPTY;
+}
+
 FLASHMEM void looper_overdub_toggle() {
   if (looper_state != LOOPER_PLAYING) return;
   if (looper_overdub) {
@@ -4424,6 +4659,7 @@ FLASHMEM void looper_action(int16_t action) {
     case 5: looper_overdub_toggle(); break;
     case 6: looper_step(millis()); break;
     case 7: looper_send_step(0); break;
+    case 8: looper_keep(); break;
   }
 }
 
@@ -4465,6 +4701,7 @@ FLASHMEM static void looper_click_update() {
 // Called from loop(): plays what has fallen due
 void looper_update() {
   looper_click_update();
+  if (keep_pending && (int32_t)(millis() - keep_pending_ms) >= 0) looper_keep_finish(keep_pending_ms);
   if (looper_state == LOOPER_COUNTIN && (int32_t)(millis() - loop_start_ms) >= 0) looper_begin_recording();
   if (looper_state == LOOPER_RECORDING && loop_phrase_bars) {   // the phrase's bars are up: it closes by itself
     int32_t phrase = (int32_t)(loop_phrase_bars * looper_bar_ms());
@@ -11663,6 +11900,7 @@ void toggle_double_tap_target(bool actions = true) {
   for (uint8_t k = 0; k < double_tap_pairs && actions; k++) {
     if (current_sysex_parameters[double_tap_control_adress[k]] != looper_adress) continue;
     if (current_sysex_parameters[double_tap_value_adress[k]] == 7) looper_send_step(millis() - modifier_pressed_ms);
+    else if (current_sysex_parameters[double_tap_value_adress[k]] == 8 && looper_state == LOOPER_EMPTY && looper_keep()) looper_double_tap_owned = true;   // keep that, or record if there's nothing to keep
     else { looper_step(modifier_pressed_ms); looper_double_tap_owned = true; }
     break;
   }
