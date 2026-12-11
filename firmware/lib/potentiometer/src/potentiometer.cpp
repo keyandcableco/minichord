@@ -97,8 +97,16 @@ int16_t potentiometer::quantise(int16_t proposed, int16_t lo, int16_t hi, int ad
 }
 
 void potentiometer::force_update(){
-    potentiometer_smoothed_value=0;
-    potentiometer_old_value=1024;// bit of a hack to trigger an update of the main parameter
+    // The smoothing starts from the knob's reading, eight averaged (one taken during a load can be off by more
+    // than the threshold), not from 0. From 0 it stopped short of the reading (update_parameter's recursion
+    // ends once a step is under the threshold), and the loop's next passes closed the gap, each step applied
+    // as a turn: to the alternate too, while the alternates are up (knob layer 1, or the modifier held), which
+    // overwrote the value saved for it below (always on a bank staying on layer 1; on one switching to it, when
+    // the climb crossed pickup's position) and set flag_save_needed, so the next bank change saved the preset.
+    int sum=0;
+    for(int k=0;k<8;k++) sum+=1024-analogRead(pot_pin);
+    potentiometer_smoothed_value=sum/8;
+    potentiometer_old_value=-10000;// far from any reading, to trigger an update of the main parameter
     update_parameter(false); //apply to the main the current value of the potentiometer.
     bool discrete;
     uint16_t output_value=sweep(alternate_adress, alternate_range, alternate_value, discrete);
