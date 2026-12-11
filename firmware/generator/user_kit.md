@@ -79,6 +79,9 @@ In this order; the first that fails names the reason (numbers as in INFO's reaso
 Image byte `i` (i >= 256) is stored at `data_base + (i - 256)`. The header is held in RAM during an
 upload and written to KIT_HEADER last, with data_base filled in.
 
+The rest of that 64 kB block, between KIT_HEADER's sector and the presets: 0x601E1000 to 0x601E4000 is
+what's been tried's map and sessions (`tried.md`); 0x601E4000 to 0x601E8000 is free.
+
 ## 3. SysEx messages
 
 Every message is `F0 7D 6B <op> ... F7`. `7D` is the fork's own non-commercial ID (pages use 6D,

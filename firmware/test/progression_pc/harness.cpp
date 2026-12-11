@@ -66,6 +66,9 @@ static uint32_t crc32_update(uint32_t crc, const uint8_t *p, uint32_t n) {   // 
   return ~crc;
 }
 
+#include "tried_core.h"   // what's been tried: progression.h names a feature when a WRITE goes in
+static int tried_features = 0;
+static void tried_feature(uint8_t) { tried_features++; }
 #include "progression.h"
 
 // ---- this file's own message building ----

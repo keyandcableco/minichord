@@ -104,6 +104,34 @@ void potentiometer::force_update(){
     uint16_t output_value=sweep(alternate_adress, alternate_range, alternate_value, discrete);
     if(discrete){ last_discrete_adress=alternate_adress; last_discrete_output=output_value; last_discrete_reading=alternate_value; }
     apply_audio_parameter(alternate_adress, output_value); //now apply the value that was saved for the alternate. That allows to memorize the settings of the user.
+    turned=-1; // a preset load, not a turn of the knob
+    // nor the next moment: the smoothing, started from 0 above, stops short of the reading, and the loop's next
+    // passes close the gap (on the device in 10-26 ms), each step past the threshold applied as if turned. A
+    // turn that goes on past the moment counts.
+    settling=settle_passes;
+    rest=-1;
+}
+
+// A move is reported as a turn (take_turned) once the knob is turn_min from where it rested: where it was
+// before a move that came after rest_ms without one. Less is a brush or a nudge (a hand brushing past turned
+// a knob 2-4%, measured), though the setting follows it all the same.
+FLASHMEM void potentiometer::note_turn(int adress){
+    const uint32_t now=millis();
+    if(rest<0 || now-moved_at>rest_ms) rest=potentiometer_old_value;
+    moved_at=now;
+    if(abs(potentiometer_smoothed_value-rest)>=turn_min){
+        turned=adress;
+        rest=potentiometer_smoothed_value;
+    }
+}
+
+// The knob read from another pin (upside down swaps the chord and mod knobs' pins): the reading jumps to the
+// other knob's, which is no turn either
+FLASHMEM void potentiometer::set_pin(int pin){
+    if(pin==pot_pin) return;
+    pot_pin=pin;
+    settling=settle_passes;
+    rest=-1;
 }
 
 void potentiometer::pickup_on_next_switch(){
@@ -113,6 +141,7 @@ void potentiometer::pickup_on_next_switch(){
 bool potentiometer::update_parameter(bool alternate_flag){
     uint16_t current_reading = 1024-analogRead(pot_pin);
     potentiometer_smoothed_value=(10*potentiometer_smoothed_value+current_reading)/11;
+    if(settling) settling--;
     // Switching between main and alternate: after a switch that asked for pickup, the newly active
     // function keeps its value until the knob comes back to the position it was last set from.
     if(alternate_flag!=last_alternate){
@@ -144,6 +173,7 @@ bool potentiometer::update_parameter(bool alternate_flag){
     }
 
     if(abs(potentiometer_old_value-potentiometer_smoothed_value)>threshold || trigger_change){
+        if(!trigger_change && !settling) note_turn(alternate_flag ? alternate_adress : main_adress);
         trigger_change=false;
         this->potentiometer_old_value=potentiometer_smoothed_value;
         if(!alternate_flag ){

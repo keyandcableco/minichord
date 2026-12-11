@@ -19,14 +19,29 @@ class potentiometer{
   void set_alternate_default(int alternate_initial_value);
   void force_update();
   // Which pin the knob is read from: upside down, the top and bottom knobs trade places.
-  void set_pin(int pin) { pot_pin = pin; }
+  void set_pin(int pin);
   bool update_parameter(bool alternate_flag); //the flag tells us whether the modifier button was pushed
   // Pickup: the next switch between main and alternate leaves the newly active function where it
   // was until the knob reaches the position it was last set from (or crosses it), so the function
   // doesn't jump to wherever the knob happens to be. Knob layer asks for it; holding the modifier
   // doesn't, and behaves as it always has.
   void pickup_on_next_switch();
+  // The setting a turn of the knob moved since the last call, or -1: a turn, not a preset or an editor
+  // changing the setting under it
+  int take_turned() { int a = turned; turned = -1; return a; }
   private:
+  int turned=-1;
+  uint8_t settling=0;     // passes left after a preset load or a change of pin, in which a move isn't reported as a turn
+  // The smoothing closes a gap by 1/11 a pass. A turn is turn_min from a rest that lags by at most threshold, so a
+  // gap under ~31 can't make one: from a load's ~220 that's 21 passes; on knob layer 1, where the load's own update
+  // only meets the switch back to main and doesn't recurse, from up to ~930, 36; from a change of pin's 1024, 37.
+  // Counted in passes, the window stretches with the loop as the climb does (on the device, ~0.5 ms a pass).
+  static const uint8_t settle_passes=64;
+  int rest=-1;            // where the knob rested before this move (-1: not yet known)
+  uint32_t moved_at=0;    // millis() of its last move
+  static const int turn_min=51;          // a turn is 5% of the knob's travel (of 1024); less is a brush
+  static const uint32_t rest_ms=2000;    // still this long, the knob is at rest
+  void note_turn(int adress);
   //Memory variable
   int potentiometer_smoothed_value=0; //smoothing of the analog reading
   int potentiometer_old_value=0; //old value to detect if we meet threshold
