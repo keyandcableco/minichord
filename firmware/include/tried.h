@@ -96,6 +96,29 @@ TRIED_HOOK void tried_feature(uint8_t f) {
   if (tried_ready) tried::feature(tried_store, f);
 }
 
+// Hover, each time handle_hover applies (every 10 ms while it has a setting to move): where it is (0 to 1), and
+// whether that moves the setting off the preset's value. Tried is a hand coming near twice within
+// tried_hover_pair_ms, backing away in between, with no knob turned and no bank changed in between. Held on
+// purpose, a hand came to 0.91-1.00 in visits of 1.3-4.9 s, a few seconds apart; playing or passing by, to 0.38
+// at most; but a hand working a knob and the bank buttons together can rest over the strip at 0.94 for 17 s,
+// one visit (one player, the stock strip, 2026-12-10).
+static bool tried_hover_busy = false;   // a knob turned or a bank changed since hover last came near
+const float tried_hover_near = 0.6f, tried_hover_away = 0.3f;
+const uint32_t tried_hover_pair_ms = 10000;
+TRIED_HOOK void tried_hover(float position, bool moves) {
+  static bool away = true;
+  static bool came = false;            // came near before, at came_at
+  static uint32_t came_at = 0;
+  if (position < tried_hover_away) { away = true; return; }
+  if (!away || position < tried_hover_near || !moves) return;
+  away = false;
+  const uint32_t now = millis();
+  if (came && !tried_hover_busy && now - came_at <= tried_hover_pair_ms) tried_feature(tried::F_HOVER);
+  came = true;
+  came_at = now;
+  tried_hover_busy = false;
+}
+
 // The bends' five depths: one moved by hand is a bend played (a preset's depth isn't)
 FLASHMEM static void tried_bend_check(int adress) {
   if (adress == 430 || adress == 433 || adress == 434 || adress == 436 || adress == 438) tried::feature(tried_store, tried::F_BEND);
@@ -111,7 +134,9 @@ TRIED_HOOK void tried_setting(uint16_t adress) {
 // A knob turned (potentiometer::take_turned, -1 if none did): the setting it moved. The knobs' readings
 // settle for a moment after power on, and that isn't a turn.
 TRIED_HOOK void tried_knob(int adress, bool alternate) {
-  if (adress <= 0 || !tried_ready || millis() < 3000) return;
+  if (adress <= 0) return;
+  tried_hover_busy = true;
+  if (!tried_ready || millis() < 3000) return;
   tried::setting_by_hand(tried_store, adress);
   tried_bend_check(adress);
   if (alternate) tried::feature(tried_store, tried::F_KNOB_ALTERNATE);
@@ -160,6 +185,7 @@ TRIED_HOOK void tried_touch() {
 // A bank change (handle_preset_change, before the next preset loads): what's still noted is written now,
 // muted as a save is, since it may have waited all along for USB audio to stop
 TRIED_HOOK void tried_bank_change() {
+  tried_hover_busy = true;
   if (!tried_ready) return;
   tried::feature(tried_store, tried::F_BANK_CHANGE);
   if (!tried::pending(tried_store)) return;

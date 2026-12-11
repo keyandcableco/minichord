@@ -105,7 +105,7 @@ Numbered for good: a new feature takes the next number, and a dropped one leaves
 | 1 | tap and hold | 16 | chord memory played |
 | 2 | the modifier with a bank button (revert, panic) | 17 | a progression sent in (F0 7D 70) |
 | 3 | key change | 18 | harp drums |
-| 4 | the hold button tapped (hold, or tap tempo) | 19 | hover moved a setting, a hand held near |
+| 4 | the hold button tapped (hold, or tap tempo) | 19 | hover moved a setting, a hand come near twice |
 | 5 | a fill (the modifier with hold) | 20 | the joystick |
 | 6 | upside down | 21 | a bend |
 | 7 | the alternate layout | 22 | palm mute |
@@ -253,9 +253,12 @@ sets a knob's alternate value, or upside down swaps the knobs).
 minicontrol sends one message a setting, for a preset pasted in as for a slider moved, so an editor's write
 counts only if no write to another setting comes within 400 ms. A preset load counts for nothing.
 
-**Hover** counts once it has come 0.6 of the way to full (full is a hand 2 cm over the strip, on every
-plate) with the setting it moves off the preset's value: a hand held over the strip on purpose came to 0.91-1.00, one playing or passing by
-to 0.38 at most (one player, the stock strip; to be revisited with more).
+**Hover** counts when a hand comes near twice within 10 s, with no knob turned and no bank changed in between.
+Near is 0.6 of the way to full (full is a hand 2 cm over the strip, on every plate), with the setting hover
+moves off the preset's value; coming near again needs the hand to back away below 0.3 first. A hand held over
+the strip on purpose came to 0.91-1.00, in visits of a few seconds; one playing or passing by, to 0.38 at most;
+a hand working a knob and the bank buttons together rested over the strip at 0.94 for 17 s, a single visit.
+One player on the stock strip: to be revisited with more.
 
 **Modes** (rhythm, the looper, chord memory, brothers, upside down, the joystick, USB audio) count while
 they're on and the player is playing: a press or touch in the last 10 s.
