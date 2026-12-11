@@ -31,8 +31,12 @@ class potentiometer{
   int take_turned() { int a = turned; turned = -1; return a; }
   private:
   int turned=-1;
-  uint32_t quiet_from=0;  // millis() of a preset load or a change of pin: a move in the settle_ms after isn't reported as a turn
-  static const uint32_t settle_ms=300;
+  uint8_t settling=0;     // passes left after a preset load or a change of pin, in which a move isn't reported as a turn
+  // The smoothing closes a gap by 1/11 a pass. A turn is turn_min from a rest that lags by at most threshold, so a
+  // gap under ~31 can't make one: from a load's ~220 that's 21 passes; on knob layer 1, where the load's own update
+  // only meets the switch back to main and doesn't recurse, from up to ~930, 36; from a change of pin's 1024, 37.
+  // Counted in passes, the window stretches with the loop as the climb does (on the device, ~0.5 ms a pass).
+  static const uint8_t settle_passes=64;
   int rest=-1;            // where the knob rested before this move (-1: not yet known)
   uint32_t moved_at=0;    // millis() of its last move
   static const int turn_min=51;          // a turn is 5% of the knob's travel (of 1024); less is a brush

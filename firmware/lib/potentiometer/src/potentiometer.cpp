@@ -106,9 +106,9 @@ void potentiometer::force_update(){
     apply_audio_parameter(alternate_adress, output_value); //now apply the value that was saved for the alternate. That allows to memorize the settings of the user.
     turned=-1; // a preset load, not a turn of the knob
     // nor the next moment: the smoothing, started from 0 above, stops short of the reading, and the loop's next
-    // passes close the gap (on the device within 30 ms), each step past the threshold applied as if turned. A
+    // passes close the gap (on the device in 10-26 ms), each step past the threshold applied as if turned. A
     // turn that goes on past the moment counts.
-    quiet_from=millis();
+    settling=settle_passes;
     rest=-1;
 }
 
@@ -130,7 +130,7 @@ FLASHMEM void potentiometer::note_turn(int adress){
 FLASHMEM void potentiometer::set_pin(int pin){
     if(pin==pot_pin) return;
     pot_pin=pin;
-    quiet_from=millis();
+    settling=settle_passes;
     rest=-1;
 }
 
@@ -141,6 +141,7 @@ void potentiometer::pickup_on_next_switch(){
 bool potentiometer::update_parameter(bool alternate_flag){
     uint16_t current_reading = 1024-analogRead(pot_pin);
     potentiometer_smoothed_value=(10*potentiometer_smoothed_value+current_reading)/11;
+    if(settling) settling--;
     // Switching between main and alternate: after a switch that asked for pickup, the newly active
     // function keeps its value until the knob comes back to the position it was last set from.
     if(alternate_flag!=last_alternate){
@@ -172,7 +173,7 @@ bool potentiometer::update_parameter(bool alternate_flag){
     }
 
     if(abs(potentiometer_old_value-potentiometer_smoothed_value)>threshold || trigger_change){
-        if(!trigger_change && millis()-quiet_from>=settle_ms) note_turn(alternate_flag ? alternate_adress : main_adress);
+        if(!trigger_change && !settling) note_turn(alternate_flag ? alternate_adress : main_adress);
         trigger_change=false;
         this->potentiometer_old_value=potentiometer_smoothed_value;
         if(!alternate_flag ){

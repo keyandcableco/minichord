@@ -248,8 +248,8 @@ in the same key.
 **Settings changed**: a knob's turn, the double tap's setting, and an editor's write that comes alone.
 A knob's turn is about 5% of its travel from where it rested (still 2 s): checked at the setting's own steps of
 about 2%, a slow turn counts after 4 to 8%. A hand brushing past turns a knob 2-4%, which moves the setting but
-isn't counted; nor does a knob moving within 300 ms of a preset load (or of an editor setting a knob's alternate
-value, or of upside down swapping the knobs).
+isn't counted; nor does a knob moving in the 64 readings after a preset load (about 30 ms; or after an editor
+sets a knob's alternate value, or upside down swaps the knobs).
 minicontrol sends one message a setting, for a preset pasted in as for a slider moved, so an editor's write
 counts only if no write to another setting comes within 400 ms. A preset load counts for nothing.
 
