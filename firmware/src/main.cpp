@@ -2708,14 +2708,16 @@ FLASHMEM static bool plate_id_rest(uint16_t (&rest)[12]) {
   static elapsedMillis since;
   if (since < 2) return false;
   since = 0;
-  uint16_t now[12];
-  bool touched;
-  harp_sensor.read_rest(now, touched);
   // touched as the harp has it: right after a swap a zone can sit a little under its rest, short of a touch,
   // which read_rest's own test (past the release threshold) took for a finger, and nothing was ever looked at
-  touched = false;
+  bool touched = false;
   for (uint8_t z = 0; z < 12; z++) touched |= harp_array[z].read_value();
+  // before the read: a check comes due every 2 ms all through play, and the read (all 12 zones' values and
+  // rests, about 0.9 ms of the touch bus) would only be thrown away
   if (touched) { count = 0; return false; }
+  uint16_t now[12];
+  bool rest_touched;   // read_rest's own test, not used: see above
+  harp_sensor.read_rest(now, rest_touched);
   for (uint8_t z = 0; z < 12; z++) {
     if (count == 0) { sum[z] = 0; lo[z] = hi[z] = now[z]; }
     sum[z] += now[z];
