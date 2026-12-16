@@ -742,6 +742,11 @@ uint8_t harp_plate = plate_stock;
 // The neighbour guard (address 416), for the piano plate (harp plate 2), see neighbour_guard_pass()
 uint8_t neighbour_guard = 5;          // tenths: a key landing under this share of a touching neighbour stays silent; 0 off
 const uint8_t neighbour_guard_promote = 8;   // tenths: a silent key that grows to this share plays
+// The harp's strengths (touch velocity and pressure, koto press, harp drums, the guards) read no more often
+// than this while touched, but always as a zone lands. Under the chip's 4 ms, so a refresh is rarely missed
+// (gaps between its refreshes measured 3.2-4 ms, and a read can wait most of a pass past this); 4 would read
+// slightly less and miss one more often.
+const uint8_t strength_read_ms = 3;
 const uint16_t neighbour_guard_attack_ms = 30;   // how long after landing a silent key's own attack can let it off
 const int16_t neighbour_guard_attack = 8;        // counts it must grow by beyond its neighbours' growth together
 // The strip guard (address 417): the same on the stock strip (plate_stock) and framed strings (plate_framed_strings), in tenths
@@ -10714,12 +10719,24 @@ void handle_harp() {
   bool guard = stock && neighbour_guard_active();
   if (!guard) neighbour_guard_settle(stock);
   if (stock && (touch_velocity || touch_pressure || (koto_press && harp_pluck_on_lift) || harp_drums || guard)) {
-    bool any = false;
-    for (int i = 0; i < 12; i++) any |= harp_array[i].read_value() || harp_array[i].read_raw();
-    if (any) {
+    uint16_t down = 0, held = 0;   // read down at all; down as the harp has it, its debounce held
+    for (int i = 0; i < 12; i++) {
+      down |= (uint16_t)(harp_array[i].read_value() || harp_array[i].read_raw()) << i;
+      held |= (uint16_t)harp_array[i].read_value() << i;
+    }
+    // The chip has new readings every 4 ms (SFI x ESI; measured on the device, 2026-12-15) and a touched pass
+    // comes round in under 2, so reading every pass read each one twice or more, at about 0.95 ms of the bus a
+    // time. Read as a zone first reads down, again as it lands (the debounce held, harp_debounce_us on: the
+    // pass its velocity is taken in), and otherwise every strength_read_ms.
+    static uint16_t down_was = 0, held_was = 0;
+    static elapsedMicros since_read;
+    if (down && ((down & ~down_was) || (held & ~held_was) || since_read >= strength_read_ms * 1000u)) {
+      since_read = 0;
       harp_sensor.read_strength(pad_strength);
       for (int i = 0; i < 12; i++) if (harp_array[i].read_value()) pad_firmest[i] = max(pad_firmest[i], pad_strength[i]);
     }
+    down_was = down;
+    held_was = held;
   }
   // The neighbour guard decides every landing first, so the palm counts only keys that sound; a key it
   // lets off later lands then, for the palm, koto and hammer-on's timing too.
@@ -11964,7 +11981,7 @@ void hover_set_target(int16_t adress) {
 
 void handle_hover(bool alternate) {
   static elapsedMicros since_read;
-  if (since_read < 2000) return;                   // the chip has a new reading each millisecond; every other one is plenty
+  if (since_read < 2000) return;                   // every 2 ms, what hover's smoothing is tuned to (the chip itself has a new reading every 4)
   since_read = 0;
   float reading = harp_sensor.read_proximity();
   if (reading <= 0) return;                        // no proximity channel on this touch chip
