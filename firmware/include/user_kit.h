@@ -47,6 +47,7 @@
 #define USER_KIT_COLD FLASHMEM
 #define USER_KIT_CRC32 crc32_update
 #include "user_kit_core.h"
+#include "debug_serial.h"
 
 extern unsigned long _flashimagelen;   // the linker's: the firmware image's length is this symbol's address
 const uint32_t kit_header = 0x601E0000;   // the contract's KIT_HEADER, a sector of its own
@@ -197,7 +198,7 @@ FLASHMEM void user_kit_boot() {
   const uint32_t capacity = data_base < kit_top ? kit_top - data_base : 0;
   user_kit::init(user_kit_slot, &user_kit_io, kit_header, data_base, capacity);
   user_kit_ready = true;
-  Serial.printf("User kit: %lu kB from 0x%08lX, state %d (reason %d)\n", capacity / 1024, data_base, user_kit_slot.state, user_kit_slot.reason);
+  DEBUG_PRINTF("User kit: %lu kB from 0x%08lX, state %d (reason %d)\n", capacity / 1024, data_base, user_kit_slot.state, user_kit_slot.reason);
 }
 
 // Every SysEx, from mts_receive before anything else looks at it: whether it was a kit message
