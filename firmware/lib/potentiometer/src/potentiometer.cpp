@@ -1,4 +1,5 @@
 #include "potentiometer.h"
+#include "debug_serial.h"
 #include <Audio.h>
 
 
@@ -151,7 +152,7 @@ bool potentiometer::update_parameter(bool alternate_flag){
             uint16_t output_value=sweep(main_adress, main_range, potentiometer_smoothed_value, discrete);
             int16_t d_min, d_max;
             if(discrete && declared_bounds(main_adress, d_min, d_max)) output_value=quantise(output_value, d_min, d_max, main_adress);
-            Serial.println(output_value);
+            DEBUG_PRINTLN(output_value);
             apply_audio_parameter(main_adress, output_value); //note: applied but not saved. So we can still read the initial value 
             main_position=potentiometer_smoothed_value;     // where the main function was last set from, for pickup
             update_parameter(false); //loop again for the smoothing

@@ -3,6 +3,7 @@
 #include "temperament_profiles.h"
 #include <AT42QT2120.h>
 #include <Arduino.h>
+#include "debug_serial.h"
 #include <Audio.h>
 #include <SPI.h>
 #include <Wire.h>
@@ -2099,7 +2100,7 @@ FLASHMEM void usb_audio_request(int value) {
 void usb_audio_update() {
   usb_audio_gain();
   if (!usb_audio_restart_pending || usb_audio_since < usb_audio_restart_ms) return;
-  Serial.println("USB audio changed: restarting so the host sees it");
+  DEBUG_PRINTLN("USB audio changed: restarting so the host sees it");
   digitalWrite(_MUTE_PIN, LOW);                  // no click on the way down
   delay(20);
   SCB_AIRCR = 0x05FA0004;                        // a system reset: the program starts again, USB with it
@@ -2149,7 +2150,7 @@ void upside_down_apply() {
 FLASHMEM void upside_down_request(int value) {
   bool flipped = value > 0;
   if (eeprom_read_byte((const uint8_t *)upside_down_eeprom) != (uint8_t)flipped) eeprom_write_byte((uint8_t *)upside_down_eeprom, flipped);
-  if (flipped != upside_down) Serial.println(flipped ? "Upside down, for a left-handed player" : "The right way up");
+  if (flipped != upside_down) DEBUG_PRINTLN(flipped ? "Upside down, for a left-handed player" : "The right way up");
   upside_down = flipped;
   upside_down_apply();
 }
@@ -2234,10 +2235,10 @@ FLASHMEM static void lock_save() {
 FLASHMEM static void lock_upgrade(uint8_t from) {
   for (int16_t a = 1; a < (int16_t)parameter_size; a++) {
     if (parameter_lock[a] != PARAMETER_LOCK_DEFAULT || parameter_introduction[a] <= from || lock_find(a) >= 0) continue;
-    if (lock_count >= lock_max) { Serial.printf("No room to lock %d\n", a); continue; }
+    if (lock_count >= lock_max) { DEBUG_PRINTF("No room to lock %d\n", a); continue; }
     lock_table[lock_count].adress = a;
     lock_table[lock_count].value = parameter_default(current_bank_number, a);
-    Serial.printf("Locked %d at %d, new since firmware %d\n", a, lock_table[lock_count].value, from);
+    DEBUG_PRINTF("Locked %d at %d, new since firmware %d\n", a, lock_table[lock_count].value, from);
     lock_count++;
   }
   lock_save();   // with this version, so it is done once
@@ -2263,7 +2264,7 @@ FLASHMEM void lock_load() {
     if (version < version_ID) lock_upgrade(version);
   }
   lock_mask_rebuild();
-  Serial.printf("Locks: %d%s\n", lock_count, locks_unseeded ? " (none kept yet: the defaults will be locked at the first load)" : "");
+  DEBUG_PRINTF("Locks: %d%s\n", lock_count, locks_unseeded ? " (none kept yet: the defaults will be locked at the first load)" : "");
 }
 // the default locks, each at the value the live settings hold now
 FLASHMEM static void lock_defaults() {
@@ -2281,24 +2282,24 @@ FLASHMEM void lock_apply() {
     lock_defaults();
     lock_mask_rebuild();
     lock_save();
-    Serial.printf("Locked the %d default settings as this preset has them\n", lock_count);
+    DEBUG_PRINTF("Locked the %d default settings as this preset has them\n", lock_count);
   }
   for (uint8_t k = 0; k < lock_count; k++) current_sysex_parameters[lock_table[k].adress] = lock_table[k].value;
 }
 FLASHMEM static void lock_set(uint16_t a, bool on) {
-  if (a < parameter_size && parameter_lock[a] == PARAMETER_LOCK_FIXED) { Serial.printf("Setting %d is the instrument's already\n", a); return; }
-  if (!lockable(a)) { Serial.printf("Setting %d can't be locked\n", a); return; }
+  if (a < parameter_size && parameter_lock[a] == PARAMETER_LOCK_FIXED) { DEBUG_PRINTF("Setting %d is the instrument's already\n", a); return; }
+  if (!lockable(a)) { DEBUG_PRINTF("Setting %d can't be locked\n", a); return; }
   int8_t k = lock_find(a);
   if (on && k < 0) {
-    if (lock_count >= lock_max) { Serial.println("No room for another lock"); return; }
+    if (lock_count >= lock_max) { DEBUG_PRINTLN("No room for another lock"); return; }
     lock_table[lock_count].adress = a;
     lock_table[lock_count].value = current_sysex_parameters[a];
     lock_count++;
-    Serial.printf("Locked %d at %d\n", a, current_sysex_parameters[a]);
+    DEBUG_PRINTF("Locked %d at %d\n", a, current_sysex_parameters[a]);
   } else if (!on && k >= 0) {
     for (uint8_t j = k; j + 1 < lock_count; j++) lock_table[j] = lock_table[j + 1];
     lock_count--;
-    Serial.printf("Unlocked %d\n", a);
+    DEBUG_PRINTF("Unlocked %d\n", a);
   } else return;
   lock_mask_rebuild();
   lock_save();
@@ -2308,7 +2309,7 @@ FLASHMEM void lock_reset(bool defaults) {
   if (defaults) lock_defaults();
   lock_mask_rebuild();
   lock_save();
-  Serial.printf(defaults ? "The default settings locked, %d\n" : "All settings unlocked\n", lock_count);
+  DEBUG_PRINTF(defaults ? "The default settings locked, %d\n" : "All settings unlocked\n", lock_count);
 }
 // lock (385): an address locks it, 1024 + an address unlocks it; an action, never a value to keep
 FLASHMEM void lock_action(int value) {
@@ -2397,14 +2398,14 @@ void update_mode_request(uint8_t key);   // control command 11 (see UPDATE MODE)
 FLASHMEM void control_command(uint8_t command, uint8_t parameter) {
   switch (command) {
   case 0: // SIGNAL TO SEND BACK ALL DATA: page 0, as it always was, two bytes a setting and no header
-    Serial.println("Reporting all data");
+    DEBUG_PRINTLN("Reporting all data");
     send_parameter_page(0);
     break;
   case 7: // page 1 and on, for an editor that knows them: 7D 6D <page>, then two bytes a setting
     send_parameter_page(parameter);
     break;
   case 1: // SIGNAL TO WIPE MEMORY
-    Serial.println("Wiping memory");
+    DEBUG_PRINTLN("Wiping memory");
     digitalWrite(_MUTE_PIN, LOW); // muting the DAC
     preset_store_wipe();
     current_bank_number = 0;
@@ -2412,13 +2413,13 @@ FLASHMEM void control_command(uint8_t command, uint8_t parameter) {
     digitalWrite(_MUTE_PIN, HIGH); // unmuting the DAC
     break;
   case 2: // saving bank
-    Serial.print("Saving to bank: ");
-    Serial.println(parameter);
+    DEBUG_PRINT("Saving to bank: ");
+    DEBUG_PRINTLN(parameter);
     save_config(parameter, false);
     break;
   case 3: // setting bank to default
-    Serial.print("Saving to bank: ");
-    Serial.println(parameter);
+    DEBUG_PRINT("Saving to bank: ");
+    DEBUG_PRINTLN(parameter);
     current_bank_number = parameter;
     save_config(parameter, true);
     break;
@@ -2427,15 +2428,15 @@ FLASHMEM void control_command(uint8_t command, uint8_t parameter) {
       for (int i = 0; i < parameter_size; i++) pushed_sysex_parameters[i] = current_sysex_parameters[i];
       sysex_pushed = true;
       pushed_bank = current_bank_number;
-      Serial.println("Parameters pushed");
-    } else Serial.println("Parameters already pushed: keeping the first");
+      DEBUG_PRINTLN("Parameters pushed");
+    } else DEBUG_PRINTLN("Parameters already pushed: keeping the first");
     break;
   case 6: // pop: put the pushed parameters back, and report
     if (sysex_pushed) {
       pop_sysex_parameters();
-      Serial.println("Parameters popped");
+      DEBUG_PRINTLN("Parameters popped");
       control_command(0, 0);
-    } else Serial.println("Nothing pushed");
+    } else DEBUG_PRINTLN("Nothing pushed");
     break;
   case 8: // rhythm mode: parameter 0 off, 1 on, 2 the other way, as a long press on hold
     set_rythm_mode(parameter == 2 ? !rythm_mode : parameter == 1);
@@ -2452,8 +2453,8 @@ FLASHMEM void control_command(uint8_t command, uint8_t parameter) {
     break;
   case 4: // loading a bank, so a remote can read every preset in turn
     if (parameter < preset_number) {
-      Serial.print("Loading bank: ");
-      Serial.println(parameter);
+      DEBUG_PRINT("Loading bank: ");
+      DEBUG_PRINTLN(parameter);
       current_bank_number = parameter;
       sysex_pushed = false;                                // a new preset: what was pushed belonged to the last one
       load_config(current_bank_number);
@@ -2529,7 +2530,7 @@ FLASHMEM void apply_harp_touch_scale() {
   if (plate * trim / 100 == applied) return;
   applied = plate * trim / 100;
   harp_sensor.set_strength_scale(applied);
-  Serial.printf("Harp touch scale %lu: plate %d reads at %lu, trimmed to %lu%%\n", applied, harp_plate, plate, trim);
+  DEBUG_PRINTF("Harp touch scale %lu: plate %d reads at %lu, trimmed to %lu%%\n", applied, harp_plate, plate, trim);
 }
 //>>PLATE ID<<
 // Which plate is fitted, from how its zones read at rest. The touch chip charges every zone with the same
@@ -2686,11 +2687,11 @@ FLASHMEM void plate_detect_set(int value) {
     if (!parameters_loading && value == 2) {   // forget every plate
       eeprom_write_byte((uint8_t *)plate_id_eeprom, 0);
       for (uint8_t p = 0; p < harp_plate_count; p++) plate_prints[p].known = false;
-      Serial.println("Plate detect: every plate forgotten");
+      DEBUG_PRINTLN("Plate detect: every plate forgotten");
     }
     if (!parameters_loading && value == 3) {   // teach: learn the plate fitted as the one chosen, once it rests
       plate_id_learn_wanted = true;
-      Serial.printf("Plate detect: learning plate %d, hands off the harp\n", harp_plate);
+      DEBUG_PRINTF("Plate detect: learning plate %d, hands off the harp\n", harp_plate);
     }
     value = 1;
     current_sysex_parameters[plate_detect_adress] = 1;
@@ -2771,13 +2772,13 @@ FLASHMEM void plate_id_update() {
     }
     if (other >= 0 && (other_d <= plate_prints[other].near ||
                        (other_d <= 2.0f * plate_prints[other].near && other_d * 2 < rest_d))) {
-      Serial.printf("Plate detect: plate %d not learned, it reads as plate %d (%.3f pF from its print)\n", harp_plate,
+      DEBUG_PRINTF("Plate detect: plate %d not learned, it reads as plate %d (%.3f pF from its print)\n", harp_plate,
                     other, other_d);
       plate_led_show(PLATE_LED_REFUSED);
       return;
     }
     plate_id_store(harp_plate, rest);
-    Serial.printf("Plate detect: learned plate %d (mean %d)\n", harp_plate, mean);
+    DEBUG_PRINTF("Plate detect: learned plate %d (mean %d)\n", harp_plate, mean);
     plate_led_show(PLATE_LED_LEARNED);
     return;
   }
@@ -2806,7 +2807,7 @@ FLASHMEM void plate_id_update() {
   }
   if (moved) plate_id_store(best, blended);
   if (best == harp_plate) return;
-  Serial.printf("Plate detect: plate %d fitted (%.3f pF from its print, the next %.3f)\n", best, best_d, next_d);
+  DEBUG_PRINTF("Plate detect: plate %d fitted (%.3f pF from its print, the next %.3f)\n", best, best_d, next_d);
   current_sysex_parameters[harp_plate_adress] = best;
   choose_harp_plate(best);
   plate_id_learn_wanted = false;   // found, not chosen
@@ -3098,11 +3099,11 @@ void processMIDI(void) {
         if (adress == 0) { // it is a control command
           control_command(data[3], data[4]);
         } else {
-          Serial.print("Received instruction on adress:");
-          Serial.print(adress);
+          DEBUG_PRINT("Received instruction on adress:");
+          DEBUG_PRINT(adress);
           int value = data[3] + 128 * data[4];
-          Serial.print(" with value:");
-          Serial.println(value);
+          DEBUG_PRINT(" with value:");
+          DEBUG_PRINTLN(value);
           current_sysex_parameters[adress] = value;
           apply_audio_parameter(adress, value);
         }
@@ -3116,7 +3117,7 @@ void processMIDI(void) {
   if(type==usbMIDI.Start && rythm_mode){
     acc_midi_start();
     last_midi_clock_in = 0;
-    Serial.println("Start received");
+    DEBUG_PRINTLN("Start received");
   }
   if(type==usbMIDI.Stop && rythm_mode){
     acc_midi_stop();
@@ -7130,8 +7131,8 @@ FLASHMEM void acc_begin() {
   drum_landed = -1;
   interrupts();
   stop_chord_voices(0xF & ~acc_held_mask());   // what was ringing gives way to the parts
-  Serial.print("Rhythm style: ");
-  Serial.println(acc_styles[acc_style_index()].name);
+  DEBUG_PRINT("Rhythm style: ");
+  DEBUG_PRINTLN(acc_styles[acc_style_index()].name);
   rythm_timer.priority(254);
   rythm_timer.begin(acc_tick, 1000);
   rythm_timer_running = true;
@@ -7183,7 +7184,7 @@ FLASHMEM void acc_fill_request(bool ending) {
   acc_ending = ending;
   acc_rest_to = 0;   // a fill ends a break
   interrupts();
-  Serial.println(ending ? "Rhythm: ending" : "Rhythm: fill");
+  DEBUG_PRINTLN(ending ? "Rhythm: ending" : "Rhythm: fill");
 }
 
 // A break: every part rests up to a bar line, from now; a fill coming is dropped with it
@@ -7201,7 +7202,7 @@ FLASHMEM void acc_break_request() {
   for (uint8_t r = 0; r < ACC_ROLL_MAX; r++) acc_rolled[r].used = false;
   interrupts();
   stop_chord_voices(0xF & ~acc_held_mask());
-  Serial.println("Rhythm: break");
+  DEBUG_PRINTLN("Rhythm: break");
 }
 
 // The action (315), never kept: 1 a fill, 2 a break, 3 the ending
@@ -7360,8 +7361,8 @@ FLASHMEM void acc_tap(bool button) {
   }
   acc_phase_error = (nearest - at) / 2;
   interrupts();
-  Serial.print("Updating the BPM to: ");
-  Serial.println(rythm_bpm);
+  DEBUG_PRINT("Updating the BPM to: ");
+  DEBUG_PRINTLN(rythm_bpm);
 }
 
 //>>CHORD MEMORY<<
@@ -7908,7 +7909,7 @@ FLASHMEM void preset_store_relayout() {
   preset_store_header h;
   memcpy(&h, preset_live, sizeof h);
   if (h.parameters == parameter_size) return;
-  Serial.printf("Presets hold %d settings, this firmware %d: laying the store out again\n", h.parameters, parameter_size);
+  DEBUG_PRINTF("Presets hold %d settings, this firmware %d: laying the store out again\n", h.parameters, parameter_size);
   int16_t banks[preset_number][parameter_size];   // 12 kB of stack, for this boot only
   for (int b = 0; b < preset_number; b++) {
     for (uint16_t i = 0; i < parameter_size; i++) banks[b][i] = parameter_default(b, i);
@@ -7971,17 +7972,17 @@ FLASHMEM void apply_preset_version(int bank_number) {
   }
   current_sysex_parameters[firmware_version_adress] = version_ID;
   if (restored) {
-    Serial.print("Preset written by version ");
-    Serial.print(stored_version);
-    Serial.print(", defaulted ");
-    Serial.print(restored);
-    Serial.println(" parameter(s) introduced since");
+    DEBUG_PRINT("Preset written by version ");
+    DEBUG_PRINT(stored_version);
+    DEBUG_PRINT(", defaulted ");
+    DEBUG_PRINT(restored);
+    DEBUG_PRINTLN(" parameter(s) introduced since");
   }
 }
 
 FLASHMEM void save_config(int bank_number, bool default_save) {
   if (bank_number < 0 || bank_number >= preset_number) {
-    Serial.printf("Error: Invalid bank_number %d in save_config\n", bank_number);
+    DEBUG_PRINTF("Error: Invalid bank_number %d in save_config\n", bank_number);
     return;
   }
   digitalWrite(_MUTE_PIN, LOW); // muting the DAC
@@ -7990,11 +7991,11 @@ FLASHMEM void save_config(int bank_number, bool default_save) {
   static int16_t saving[parameter_size];
   if (default_save) {
     // if we need to put the default in memory
-    Serial.println("Writing the factory preset");
+    DEBUG_PRINTLN("Writing the factory preset");
     default_bank_sysex_parameters[bank_number][firmware_version_adress] = version_ID;
     for (uint16_t i = 0; i < parameter_size; i++) saving[i] = parameter_default(bank_number, i);
   } else {
-    Serial.println("Saving current settings");
+    DEBUG_PRINTLN("Saving current settings");
     // A double tap toggle is a momentary override, not part of the preset. If
     // its value were written here the preset would come back already holding it,
     // and the gesture would then toggle between two identical values and appear
@@ -8015,8 +8016,8 @@ FLASHMEM void save_config(int bank_number, bool default_save) {
   }
   saving[0] = 0;
   saving[1] = bank_number;   // as the text files had it, for the editor's display
-  if (preset_write(bank_number, saving)) Serial.printf("Saved preset %d\n", bank_number + 1);
-  else Serial.printf("Error: preset %d not saved\n", bank_number + 1);
+  if (preset_write(bank_number, saving)) DEBUG_PRINTF("Saved preset %d\n", bank_number + 1);
+  else DEBUG_PRINTF("Error: preset %d not saved\n", bank_number + 1);
 
   load_config(current_bank_number); //we do a full reload to initialise values
   
@@ -8027,7 +8028,7 @@ FLASHMEM void save_config(int bank_number, bool default_save) {
 
 void load_config(int bank_number) {
   if (bank_number < 0 || bank_number >= preset_number) {
-    Serial.printf("Error: Invalid bank_number %d in save_config\n", bank_number);
+    DEBUG_PRINTF("Error: Invalid bank_number %d in save_config\n", bank_number);
     return;
   }
   // another preset, by the preset buttons or a remote: what was pushed belonged to the last one
@@ -8052,16 +8053,16 @@ void load_config(int bank_number) {
     current_sysex_parameters[usb_audio_adress] = usb_audio_mode;   // the instrument's, whatever the preset holds
     current_sysex_parameters[upside_down_adress] = upside_down;
     lock_apply();                                                  // and the locked settings, see LOCKS
-    Serial.printf("Loaded preset %d\n", bank_number + 1);
+    DEBUG_PRINTF("Loaded preset %d\n", bank_number + 1);
   } else {
-    Serial.print("No preset, writing factory default");
+    DEBUG_PRINT("No preset, writing factory default");
     save_config(bank_number, true); // reboot with default value
   }
   // Loading the potentiometer
   chord_pot.setup(chord_volume_sysex, 100, current_sysex_parameters[chord_pot_alternate_control], current_sysex_parameters[chord_pot_alternate_range], current_sysex_parameters,current_sysex_parameters[chord_pot_alternate_storage],apply_audio_parameter,chord_pot_alternate_storage);
   harp_pot.setup(harp_volume_sysex, 100, current_sysex_parameters[harp_pot_alternate_control], current_sysex_parameters[harp_pot_alternate_range], current_sysex_parameters,current_sysex_parameters[harp_pot_alternate_storage],apply_audio_parameter,harp_pot_alternate_storage);
   mod_pot.setup(current_sysex_parameters[mod_pot_main_control], current_sysex_parameters[mod_pot_main_range], current_sysex_parameters[mod_pot_alternate_control], current_sysex_parameters[mod_pot_alternate_range], current_sysex_parameters,current_sysex_parameters[mod_pot_alternate_storage],apply_audio_parameter,mod_pot_alternate_storage);
-  Serial.println("pot setup done");
+  DEBUG_PRINTLN("pot setup done");
   parameters_loading = true;   // the rates set at once (speed ramp)
   for (int i = 1; i < parameter_size; i++) {
     // The knobs' alternate defaults (4-6) are set without the force_update() their setting
@@ -8103,7 +8104,7 @@ FLASHMEM void setup() {   // once, at power on: run from flash to leave RAM1 to 
   // (about 6 us) and, unmuted, picked up spikes of about 280 mV (scope, 2026-11-22).
   pinMode(_MUTE_PIN, OUTPUT);
   digitalWrite(_MUTE_PIN, LOW);
-  Serial.println("Initialising audio parameters");
+  DEBUG_PRINTLN("Initialising audio parameters");
   AudioMemory(900);
   update_formants();   // off (amount 0) until a preset says otherwise
   //>>STATIC AUDIO PARAMETERS
@@ -8199,12 +8200,12 @@ FLASHMEM void setup() {   // once, at power on: run from flash to leave RAM1 to 
     analogWrite(RYTHM_LED_PIN, 255);
   }
   // loading the preset
-  Serial.println("Initialising preset storage");
+  DEBUG_PRINTLN("Initialising preset storage");
   // the top 32 kB of flash, two halves (see PRESET STORAGE)
   preset_store_find();
   preset_store_relayout();
   lock_load();                 // the instrument's own settings, before the first preset loads (see LOCKS)
-  Serial.println("Loading the preset");
+  DEBUG_PRINTLN("Loading the preset");
   load_config(current_bank_number);
   user_kit_boot();             // the user drum kit, checked in full (see USER KIT)
   // initializing the strings
@@ -8219,7 +8220,7 @@ FLASHMEM void setup() {   // once, at power on: run from flash to leave RAM1 to 
   }
 
 
-  Serial.println("Initialisation complete");
+  DEBUG_PRINTLN("Initialisation complete");
   digitalWrite(_MUTE_PIN, HIGH);
 }
 
@@ -8278,8 +8279,8 @@ void handle_chords_button() {
     }
     if (key_change_mode) continue;
     if (value > 1 && !inhibit_button) {
-      Serial.print("Button pushed: ");
-      Serial.println(i);
+      DEBUG_PRINT("Button pushed: ");
+      DEBUG_PRINTLN(i);
       // Only a press from silence asks for the chord here. One that lands while a line sounds is
       // rebuilt where it resolves: handle_chord_type() for a type change, detect_slash() for a
       // slash, the rollover for a change of line. Asking here too, with retrigger chords on,
@@ -10497,12 +10498,12 @@ FLASHMEM static void harp_quiet() {
 }
 
 FLASHMEM static void plate_swap_begin(const char *why, const uint16_t (&f)[12], const uint16_t (&b)[12]) {
-  Serial.printf("Plate swap: %s; zones above (+) or below (-) their rest:", why);
-  for (uint8_t z = 0; z < 12; z++) Serial.printf(" %+d", (int)f[z] - (int)b[z]);
-  Serial.println();
+  DEBUG_PRINTF("Plate swap: %s; zones above (+) or below (-) their rest:", why);
+  for (uint8_t z = 0; z < 12; z++) DEBUG_PRINTF(" %+d", (int)f[z] - (int)b[z]);
+  DEBUG_PRINTLN();
   harp_quiet();
   plate_swap_state = SWAP_SETTLING;
-  if (plate_id_learn_wanted) Serial.println("Plate detect: the plate being learned was swapped: not learned");
+  if (plate_id_learn_wanted) DEBUG_PRINTLN("Plate detect: the plate being learned was swapped: not learned");
   plate_id_learn_wanted = false;   // the plate it was to learn is coming off, or another is going on
 }
 
@@ -10524,7 +10525,7 @@ FLASHMEM bool plate_swap_watch() {
     if (since_after < plate_swap_after_ms) return true;
     plate_swap_state = SWAP_NONE;
     plate_id_check_wanted = true;
-    Serial.println("Plate swap: playing again");
+    DEBUG_PRINTLN("Plate swap: playing again");
     return false;
   }
   bool poll = since_poll >= plate_swap_poll_ms || plate_swap_state != SWAP_NONE || harp_sensor.over_current;
@@ -10620,9 +10621,9 @@ FLASHMEM bool plate_swap_watch() {
   plate_swap_bare = (coming_off && !after_stuck && sum > before + 12 * plate_swap_bare_counts) || off_again;
   after_stuck = stuck;
   if (plate_swap_bare) bare_sum = max(bare_sum, sum);   // the highest: a plate pulled off in halves settles half bare first
-  Serial.printf("Plate swap: settled%s; recalibrating at", plate_swap_bare ? ", no plate on" : "");
-  for (uint8_t z = 0; z < 12; z++) Serial.printf(" %d", f[z]);
-  Serial.println();
+  DEBUG_PRINTF("Plate swap: settled%s; recalibrating at", plate_swap_bare ? ", no plate on" : "");
+  for (uint8_t z = 0; z < 12; z++) DEBUG_PRINTF(" %d", f[z]);
+  DEBUG_PRINTLN();
   harp_sensor.recalibrate();
   plate_swap_state = SWAP_AFTER;
   since_after = 0;
@@ -11222,7 +11223,7 @@ void update_chord_notes() {
     if (brothers_note >= 0 && brothers_role(brothers_note % EDO) != 1) brothers_note = -1;
     build_chord_notes();
     chord_memory_record_chord();
-    Serial.println("Updating frequencies");
+    DEBUG_PRINTLN("Updating frequencies");
     if (!rythm_mode && !trigger_chord && !retrigger_chord) {
       // What a voice still to start will play moves to the new chord first, then the sounding
       // voices: a chord struck a moment ago may not have reached every voice yet (the note timer's
@@ -11324,7 +11325,7 @@ FLASHMEM void panic() {
   for (uint8_t port = 0; port < 2; port++) {
     for (uint8_t channel = 1; channel <= 16; channel++) queue_midi_cc(123, 0, channel, port);
   }
-  Serial.println("Panic: everything stopped");
+  DEBUG_PRINTLN("Panic: everything stopped");
 }
 
 // Revert: the preset as it was saved, dropping what the knobs, an editor or the double tap changed
@@ -11336,7 +11337,7 @@ FLASHMEM void preset_revert() {
   flag_save_needed = false;
   load_config(current_bank_number);
   set_led_color(bank_led_hue, bank_led_saturation(), 1 - led_attenuation);
-  Serial.println("Preset reverted");
+  DEBUG_PRINTLN("Preset reverted");
 }
 
 // The action (323), never kept: 1 revert, 2 panic
@@ -11405,7 +11406,7 @@ void handle_hold_button() {
       acc_fill_request(false);    // the modifier held: a fill, not a tap of the tempo
       modifier_combo_used = true;
     } else if (!rythm_mode) {
-      Serial.println("Switching mode");
+      DEBUG_PRINTLN("Switching mode");
       continuous_chord = !continuous_chord;
       analogWrite(RYTHM_LED_PIN, 255 * continuous_chord);
       if (current_line == -1) {
@@ -11416,7 +11417,7 @@ void handle_hold_button() {
     }
     since_last_button_push = 0;
   } else if (hold_transition == 1 && since_last_button_push > 800) {
-    Serial.println("Long push, switching rhythm mode");
+    DEBUG_PRINTLN("Long push, switching rhythm mode");
     if (rythm_mode && rhythm_ending) acc_fill_request(true);   // the ending first (again: off at once)
     else set_rythm_mode(!rythm_mode);
   }
@@ -11429,10 +11430,10 @@ FLASHMEM void set_rythm_mode(bool on) {
   continuous_chord = false;
   analogWrite(RYTHM_LED_PIN, 255 * continuous_chord);
   if (rythm_mode) {
-    Serial.println("Starting rhythm timers");
+    DEBUG_PRINTLN("Starting rhythm timers");
     acc_begin();
   } else {
-    Serial.println("Stopping rhythm timers");
+    DEBUG_PRINTLN("Stopping rhythm timers");
     acc_end();
   }
 }
@@ -11471,7 +11472,7 @@ void handle_key_change_mode(uint8_t up_transition, uint8_t down_transition, bool
     preset_inhibit_timer = 0;
     chord_pressed = false;
     selected_key = -1;
-    if (!logged_mode) { Serial.println("Entered key change mode"); logged_mode = true; }
+    if (!logged_mode) { DEBUG_PRINTLN("Entered key change mode"); logged_mode = true; }
   }
 
   // Releasing either preset button ends the gesture. There is deliberately no
@@ -11495,7 +11496,7 @@ void handle_key_change_mode(uint8_t up_transition, uint8_t down_transition, bool
     chord_pressed = false;
     selected_key = -1;
     key_change_shown = -1;
-    Serial.println("Exited key change mode");
+    DEBUG_PRINTLN("Exited key change mode");
     logged_mode = true;
   }
 
@@ -11591,7 +11592,7 @@ void handle_preset_change(uint8_t up_transition, uint8_t down_transition, bool u
 
   if (pending_preset_change && (released || (window_elapsed && only_one_held))) {
     pending_preset_change = false;
-    Serial.println(pending_up ? "Switching to next preset" : "Switching to last preset");
+    DEBUG_PRINTLN(pending_up ? "Switching to next preset" : "Switching to last preset");
     if (!sysex_controler_connected && flag_save_needed) {
       save_config(current_bank_number, false);
     }
@@ -11619,7 +11620,7 @@ void handle_low_battery() {
 void trigger_chord_notes() {
   uint8_t voices = rythm_mode ? acc_held_mask() : 0xF;   // in rhythm mode, the voices it leaves to hold the chord
   if ((trigger_chord || (button_pushed && retrigger_chord)) && voices) {
-    Serial.println("Triggering chord notes");
+    DEBUG_PRINTLN("Triggering chord notes");
     for (int i = 0; i < 4; i++) {
       note_timer[i].priority(253);
     }
@@ -13000,7 +13001,7 @@ FLASHMEM void phone_grab() {
     current_sysex_parameters[264] = 5;
     set_harp_source(5);
   }
-  Serial.println("Phone: a second of the song grabbed onto the harp");
+  DEBUG_PRINTLN("Phone: a second of the song grabbed onto the harp");
 }
 
 // The action (332), never kept: 1 the tape stop (and the song back in, the next time), 2 a grab
@@ -13086,10 +13087,10 @@ elapsedMillis update_mode_since;
 FLASHMEM void update_mode_request(uint8_t key) {
   if (key != update_mode_key) return;
   if (user_kit_ready && user_kit::begin_waiting(user_kit_slot)) {
-    Serial.println("Not restarting into update mode: a kit upload waits to open");
+    DEBUG_PRINTLN("Not restarting into update mode: a kit upload waits to open");
     return;
   }
-  Serial.println("Restarting into update mode");
+  DEBUG_PRINTLN("Restarting into update mode");
   update_mode_pending = true;
   update_mode_since = 0;
 }

@@ -1,4 +1,5 @@
 #include "harp.h"
+#include "debug_serial.h"
 
 
 harp::harp(){}  
@@ -8,24 +9,24 @@ harp::harp(){}
   void harp::setup(){
     touch_sensor.begin();
     if (!touch_sensor.communicating()){
-      Serial.println("Harp not communicating");
+      DEBUG_PRINTLN("Harp not communicating");
       return;
     }
   }
 
   void harp::recalibrate(){
-      Serial.println("reseting...");
+      DEBUG_PRINTLN("reseting...");
     touch_sensor.reset();
     delay(1000);
-    Serial.println("triggerCalibration");
+    DEBUG_PRINTLN("triggerCalibration");
     touch_sensor.triggerCalibration();
     delay(50);
     while (touch_sensor.calibrating())
     {
-      Serial.println("calibrating...");
+      DEBUG_PRINTLN("calibrating...");
       delay(50);
     }
-    Serial.println("finished calibrating"); 
+    DEBUG_PRINTLN("finished calibrating"); 
     touch_sensor.setMeasurementIntervalCount(1);
     touch_sensor.setDetectionIntegrator(2); 
     touch_sensor.setTowardsDriftCompensationDuration(26);
@@ -72,13 +73,13 @@ harp::harp(){}
     touch_sensor.setupSingleDevice(Wire,MPR121::ADDRESS_5A,true);
     touch_sensor.startAllChannels(MPR121::COMBINE_CHANNELS_0_TO_11);
     if (!touch_sensor.communicating(MPR121::ADDRESS_5A)){
-      Serial.println("Harp not communicating");
+      DEBUG_PRINTLN("Harp not communicating");
       return;
     }
   }
 
   void harp::recalibrate(){
-    Serial.println("Recalibrating Harp");
+    DEBUG_PRINTLN("Recalibrating Harp");
     // stopped once, and given time to finish its scan, so every setting below lands while it is stopped
     // (the chip takes writes only then; each library write stops and starts it again straight away)
     touch_sensor.stopAllChannels(MPR121::ADDRESS_5A);
@@ -256,7 +257,7 @@ harp::harp(){}
     // what the chip holds, read back, not what was asked for
     int cdc = prox_register(0x6B) & 0x3F, cdt = prox_register(0x72) & 0x07;
     float us = cdt > 0 ? (1 << (cdt - 1)) * 0.5f : 0;
-    Serial.printf("Hover charge: %.1f us at %d uA, reads %d (target %d), about %.0f pF, %d steps, %d writes again, in %d ms%s\n",
+    DEBUG_PRINTF("Hover charge: %.1f us at %d uA, reads %d (target %d), about %.0f pF, %d steps, %d writes again, in %d ms%s\n",
       us, cdc, reading, target, reading ? cdc * us * 1024 / (3.3f * reading) : 0.0f, steps, rewrites, (int)took,
       reading > top ? (prox_charge(now) == 1 ? ", past the top even at the least charge: hover can't work" : ", PAST THE TOP")
       : reading < bottom ? (prox_charge(now) == prox_most_charge ? ", below the range even at the most charge: hover will be weak" : ", below the range") : "");
@@ -340,7 +341,7 @@ harp::harp(){}
         // channel), and the chip, stopped until the flag is cleared, measured nothing: a silent harp, this
         // line printed every pass. Now the flag is cleared and the caller recalibrates.
         touch_sensor.clearOverCurrent(MPR121::ADDRESS_5A);
-        if (!over_current) Serial.println("Harp: over current flagged, cleared");
+        if (!over_current) DEBUG_PRINTLN("Harp: over current flagged, cleared");
         over_current = true;
         over_current_count++;
         return;
