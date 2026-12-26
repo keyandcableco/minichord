@@ -837,7 +837,7 @@ FLASHMEM void apply_audio_parameter(int adress, int value) {
         }
         break;
       case 77:
-        delay_strings.delay(0,value);delay_strings_r.delay(0,value);
+        delay_strings.delay(0,value);delay_strings_r.delay(0,value);harp_delay_ms=value;
         break;
       case 78:
         filter_delay_strings.frequency(value);filter_delay_strings_r.frequency(value);
@@ -1331,7 +1331,7 @@ FLASHMEM void apply_audio_parameter(int adress, int value) {
         }
         break;
       case 176:
-        delay_chords.delay(0,value);
+        delay_chords.delay(0,value);chord_delay_ms=value;
         break;
       case 177:
         filter_delay_chords.frequency(value);
