@@ -1618,6 +1618,7 @@ uint8_t phone_echo_time = 1;           // 330: 0 an eighth, 1 a dotted eighth, 2
 uint8_t phone_echo_feedback = 45;      // 331
 uint8_t phone_strum = 0;               // 333: 0 off, 1 down on every beat, 2 down and up in eighths
 void phone_dj_set();
+uint16_t harp_delay_ms = 0, chord_delay_ms = 0;   // 77 and 176 as last applied, a knob's or hover's included: what they leave of the audio memory is the echo's (PHONE DJ)
 void phone_deck_action(int16_t action);
 
 // Called from loop() only. The single point at which this firmware talks to usbMIDI.
@@ -12950,7 +12951,20 @@ void phone_update() {
 // grab takes its last second for the strings to play (voice source 5), and the strum plays the held
 // chord on the strings on every beat the music has, or down and up in eighths.
 const uint16_t phone_tape_stop_ms = 800;
-const uint16_t phone_echo_max_ms = 500;    // its delay line comes out of the audio memory: 500 ms is 173 blocks
+const uint16_t phone_echo_max_ms = 500;    // its delay line comes out of the audio memory: 500 ms is 174 blocks
+// The audio memory is one pool, 896 blocks (the Teensy core's most, whatever AudioMemory asks), and a delay
+// line that's sounding holds one for every 2.9 ms of its length. Past the end of the pool the harp's strings go
+// without first, and it falls silent. So the echo has what the chords' and the harp's delays (176, 77) leave at
+// their fullest, after a reserve for everything else: at its peak that took 115 blocks one day and up to 157
+// another. A held stutter, which can keep 192 more, isn't counted.
+const uint16_t phone_echo_pool = 896, phone_echo_reserve = 170;
+bool phone_echo_on = false;                // its delay line in use; off, it takes no audio memory
+
+// the blocks a delay line of this length holds, as AudioEffectDelay counts them
+static uint16_t delay_line_blocks(float ms) {
+  uint32_t n = ms * (AUDIO_SAMPLE_RATE_EXACT / 1000.0f) + 0.5f;
+  return (n + AUDIO_BLOCK_SAMPLES - 1) / AUDIO_BLOCK_SAMPLES + 1;
+}
 
 void phone_dj_set() {
   int16_t v = phone_dj_filter_value;
@@ -12978,8 +12992,7 @@ FLASHMEM void phone_dj_setup() {
   memset(phone_ring, 0, sizeof(phone_ring));
   phone_deck.begin(phone_ring, SONG_SAMPLE_LENGTH);
   for (uint8_t c = 0; c < 2; c++) phone_dj_filter[c].octaveControl(0);
-  phone_echo.delay(0, 250);
-  for (uint8_t k = 1; k < 8; k++) phone_echo.disable(k);
+  phone_echo_in.silent_when_muted(true);   // the song at an echo of 0: no silent blocks into a line that's off
   phone_dj_set();
 }
 
@@ -13028,15 +13041,26 @@ static void phone_strum_pluck(uint8_t i) {
 }
 
 void phone_dj_update() {
-  // the echo's time follows the tempo: the music's as found, or the rhythm's
-  static elapsedMillis since_time;
-  if (phone_echo_send && since_time > 100) {
+  // the echo's time follows the tempo: the music's as found, or the rhythm's. Closed (phone echo at 0), its
+  // echoes carry on until they've died away, and then its delay line is let go of
+  static elapsedMillis since_time, since_send;
+  static float set_ms = 0;
+  if (phone_echo_send) since_send = 0;
+  if ((phone_echo_send && !phone_echo_on) || (phone_echo_on && since_time > 100)) {   // opened, at once: a throw's first notes count
     since_time = 0;
     static const float beats[5] = {0.5f, 0.75f, 1.0f, 0.25f, 1.0f / 3};
     float bpm = phone_bpm > 0 ? phone_bpm : rythm_bpm;
-    float ms = constrain(60000.0f / bpm * beats[min(phone_echo_time, (uint8_t)4)], 30.0f, (float)phone_echo_max_ms);
-    static float set_ms = 0;
-    if (fabsf(ms - set_ms) > 2) { phone_echo.delay(0, ms); set_ms = ms; }
+    float ms = phone_echo_send ? 60000.0f / bpm * beats[min(phone_echo_time, (uint8_t)4)] : set_ms;   // dying away, it keeps its time
+    // too long for the memory the other delays leave: half the time, and half again, still in time
+    int left = phone_echo_pool - phone_echo_reserve - 2 * delay_line_blocks(harp_delay_ms) - delay_line_blocks(chord_delay_ms);
+    while (ms > 30 && delay_line_blocks(min(ms, (float)phone_echo_max_ms)) > left) ms /= 2;
+    ms = constrain(ms, 30.0f, (float)phone_echo_max_ms);
+    if (!phone_echo_on || fabsf(ms - set_ms) > 2) { phone_echo.delay(0, ms); set_ms = ms; }
+    phone_echo_on = true;
+    // 60 dB down: the first echo, and as many more as the feedback takes
+    float back = min(phone_echo_feedback, (uint8_t)90) / 100.0f;
+    float echoes = back > 0 ? 1 + logf(0.001f) / logf(back) : 1;
+    if (since_send > (echoes + 1) * set_ms) { phone_echo.disable(0); phone_echo_on = false; }
   }
   // the strum: six strings in the middle of the harp, a string every 12 ms, low to high on the beat
   static int8_t queue[6];
